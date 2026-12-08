@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>واجهة المحلل - مراجعين اليوم</title>
+  <style>
+    :root{
+      --primary1:#0c3b5e; --primary2:#1a73e8; --accent:#27ae60;
+      --gold:#d4af37; --danger:#e74c3c; --orange:#f39c12;
+      --bg:#f0f4f8; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+      --shadow:0 12px 28px rgba(0,0,0,.12);
+      --grad:linear-gradient(135deg, var(--primary1), var(--primary2));
+      --radius:18px;
+    }
+    *{box-sizing:border-box; font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0; background:var(--bg); color:var(--text);}
+
+    header{
+      background:var(--grad);
+      color:#fff; padding:18px 14px;
+      border-bottom:5px solid var(--gold);
+      box-shadow:0 6px 18px rgba(0,0,0,.18);
+    }
+    .top{
+      max-width:1200px; margin:0 auto; display:flex;
+      justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+      padding:0 8px;
+    }
+    .title{font-weight:900; font-size:18px}
+    .sub{opacity:.95; margin-top:4px; font-size:13px}
+
+    .btn{
+      border:none; cursor:pointer; font-weight:900;
+      padding:10px 12px; border-radius:14px;
+    }
+    .btn.light{background:rgba(255,255,255,.18); color:#fff}
+    .btn.green{background:linear-gradient(135deg, var(--accent), #2ecc71); color:#fff}
+
+    .wrap{max-width:1200px; margin:-14px auto 30px; padding:0 12px;}
+    .panel{
+      background:var(--card); border:1px solid var(--border);
+      border-radius:22px; box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .panel-head{
+      padding:14px 16px; border-bottom:1px solid var(--border);
+      display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+      background:#fff;
+    }
+    .panel-head b{color:var(--primary1)}
+    .panel-body{padding:14px 16px;}
+
+    .filters{
+      display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:10px;
+    }
+    label{display:block; font-size:12px; color:var(--muted); font-weight:900; margin-bottom:6px}
+    select,input{
+      width:100%; padding:11px; border-radius:14px;
+      border:2px solid #e1e1e1; outline:none; background:#fff;
+    }
+    select:focus,input:focus{border-color:var(--primary2); box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+
+    .table-wrap{overflow:auto; margin-top:12px}
+    table{width:100%; border-collapse:collapse; min-width:1100px}
+    th,td{padding:12px 10px; border-bottom:1px solid var(--border); text-align:right; vertical-align:middle}
+    th{background:#f9fafb; font-size:13px; color:var(--primary1)}
+
+    .chip{display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:900}
+    .chip.in{background:#eaf7ef; color:var(--accent)}
+    .chip.out{background:#fff1e8; color:#c2410c}
+    .chip.m{background:#e7f0ff; color:var(--primary2)}
+    .chip.e{background:#eaf7ef; color:var(--accent)}
+    .chip.new{background:#fff7da; color:#8a6a00; border:1px solid #f1d36a}
+    .chip.done{background:#e8fff1; color:#0f7a3b; border:1px solid #99e7b7}
+    .chip.cancel{background:#fff1f2; color:var(--danger); border:1px solid #fecaca}
+    .chip.attended{background:#d4f7e6; color:#0b5e3b; border:1px solid #86efac}
+    .chip.no_show{background:#ffe5e3; color:#b91c1c; border:1px solid #fecaca}
+
+    /* تحسين تنسيق الأزرار في عمود الإجراءات */
+    .actions{
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .btn-sm{
+      border: none;
+      cursor: pointer;
+      font-weight: 900;
+      padding: 8px 12px;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 13px;
+      transition: 0.2s;
+      width: 100%;
+      text-align: center;
+    }
+    .btn-sm:hover{transform: translateY(-1px); opacity:0.9;}
+    .btn-sm.blue{background: var(--primary2);}
+    .btn-sm.orange{background: var(--orange);}
+    .btn-sm.green{background: var(--accent);}
+    .btn-sm.red{background: var(--danger);}
+
+    @media(max-width:980px){
+      .filters{grid-template-columns:1fr 1fr}
+      table{min-width:900px}
+    }
+    @media(max-width:600px){
+      .btn-sm{padding:6px 8px; font-size:12px;}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div>
+      <div class="title" id="who">واجهة المحلل</div>
+      <div class="sub">إدارة المراجعين اليوميين والنتائج</div>
+    </div>
+    <div class="actions">
+      <button class="btn light" onclick="location.href='role_select.html'">تبديل الدور</button>
+      <button class="btn green" onclick="load()">تحديث القائمة 🔄</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="panel-head">
+      <b>قائمة مراجعين اليوم</b>
+      <span style="font-weight: bold; color: var(--primary2);">التاريخ: <span id="today"></span></span>
+    </div>
+
+    <div class="panel-body">
+      <form class="filters" onsubmit="return false;">
+        <div>
+          <label>بحث بالاسم / الهاتف / الرمز</label>
+          <input id="searchBox" placeholder="مثال: سلمان أو 0770..." />
+        </div>
+        <div>
+          <label>الفترة</label>
+          <select id="filter_time">
+            <option value="">الكل</option>
+            <option value="morning">صباحية</option>
+            <option value="evening">مسائية</option>
+          </select>
+        </div>
+        <div>
+          <label>الحالة</label>
+          <select id="filter_status">
+            <option value="">الكل</option>
+            <option value="draft">مسودة</option>
+            <option value="finalized">مثبت</option>
+            <option value="printed">مطبوع</option>
+            <option value="cancelled">ملغي</option>
+          </select>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+         <table>
+          <thead>
+             <tr>
+              <th>#</th>
+              <th>UF كود</th>
+              <th>اسم المريض</th>
+              <th>رقم الهاتف</th>
+              <th>الفترة</th>
+              <th>السعر النهائي</th>
+              <th>الحالة</th>
+              <th>الحضور</th>
+              <th style="min-width:120px">إجراءات</th>
+             </tr>
+          </thead>
+          <tbody id="bookingsTbody"></tbody>
+         </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const elSearch = document.getElementById('searchBox');
+  const elTime = document.getElementById('filter_time');
+  const elStatus = document.getElementById('filter_status');
+  const tbody = document.getElementById('bookingsTbody');
+  let rows = [];
+
+  // ضبط التاريخ
+  const d = new Date();
+  document.getElementById("today").textContent = d.toISOString().split('T')[0];
+
+  function moneyIQD(x){
+    return Number(x||0).toLocaleString() + " د.ع";
+  }
+
+  function chipStatus(st){
+    st = (st||'draft').toString();
+    if(st==='printed') return '<span class="chip done">مطبوع</span>';
+    if(st==='finalized') return '<span class="chip done">مثبت</span>';
+    if(st==='cancelled') return '<span class="chip cancel">ملغي</span>';
+    return '<span class="chip new">مسودة</span>';
+  }
+
+  function chipTime(t){
+    if(!t) return '—';
+    const h = parseInt(t.split(':')[0], 10);
+    return h >= 15 ? '<span class="chip e">مسائية</span>' : '<span class="chip m">صباحية</span>';
+  }
+
+  function chipAttendance(att){
+    if(att === 'attended') return '<span class="chip attended">حضر ✅</span>';
+    if(att === 'no_show') return '<span class="chip no_show">غائب ❌</span>';
+    return '<span class="chip" style="background:#e2e8f0;">غير مسجل</span>';
+  }
+
+  function matchesFilters(r){
+    const q = (elSearch.value||'').trim().toLowerCase();
+    const wantStatus = elStatus.value || '';
+    const wantTime = elTime.value || '';
+
+    if(q && !((r.full_name||'').toLowerCase().includes(q) || (r.phone||'').includes(q) || (r.uf_code||'').toLowerCase().includes(q))) return false;
+    if(wantStatus && (r.status||'draft') !== wantStatus) return false;
+    if(wantTime){
+      const h = parseInt((r.visit_time||'0:0').split(':')[0], 10);
+      if(wantTime === 'morning' && h >= 15) return false;
+      if(wantTime === 'evening' && h < 15) return false;
+    }
+    return true;
+  }
+
+  function render(){
+    const filtered = rows.filter(matchesFilters);
+    if(filtered.length === 0){
+      tbody.innerHTML = '<tr><td colspan="10" style="padding:30px; text-align:center; color:var(--muted)">لا توجد حجوزات مطابقة.</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = filtered.map(r => `
+      <tr>
+        <td><b>${r.booking_id}</b></td>
+        <td style="color:var(--primary2); font-weight:bold">${r.uf_code || '—'}</td>
+        <td style="font-weight:bold">${r.full_name || '—'}</td>
+        <td dir="ltr">${r.phone || '—'}</td>
+        <td>${chipTime(r.visit_time)}</td>
+        <td style="color:var(--accent); font-weight:bold">${moneyIQD(r.total)}</td>
+        <td>${chipStatus(r.status)}</td>
+        <td>${chipAttendance(r.attendance_status)}</td>
+        <td class="actions">
+          <button class="btn-sm blue" onclick="openPatient(${r.booking_id})">تفاصيل 📂</button>
+          <button class="btn-sm orange" onclick="cancelBooking(${r.booking_id}, '${r.status}')">إلغاء 🚫</button>
+          <button class="btn-sm green" onclick="markAttendance(${r.booking_id}, 'attended')">حضر ✅</button>
+          <button class="btn-sm red" onclick="markAttendance(${r.booking_id}, 'no_show')">غائب ❌</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function load(){
+    tbody.innerHTML = '<tr><td colspan="10" style="padding:18px; color:var(--muted)">جاري تحميل الحجوزات...</td></tr>';
+    try{
+      const res = await fetch('../api/analyst_today_list.php', {credentials:'include'});
+      const j = await res.json();
+      if(!j.ok) throw new Error(j.msg);
+      rows = j.rows || [];
+      render();
+    }catch(e){
+      tbody.innerHTML = '<tr><td colspan="10" style="padding:18px; color:var(--danger)">فشل التحميل. تأكد من تسجيل الدخول.</td></tr>';
+    }
+  }
+
+  function openPatient(id) {
+    location.href = `analyst_patient.html?id=${id}&return_to=${encodeURIComponent(location.pathname)}`;
+  }
+
+  async function cancelBooking(id, st){
+    if(st === 'finalized' || st === 'printed'){
+      alert('عذراً، لا يمكن إلغاء حجز تم تثبيته أو طباعته بالفعل.');
+      return;
+    }
+
+    const reason = prompt("يرجى كتابة سبب الإلغاء:");
+    if (reason === null) return;
+    if (reason.trim() === "") {
+        alert("يجب كتابة سبب الإلغاء للمتابعة.");
+        return;
+    }
+
+    if(!confirm('هل أنت متأكد من إلغاء هذا الحجز؟')) return;
+
+    try {
+      const res = await fetch('../api/booking_cancel.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ booking_id: id, reason: reason })
+      });
+      const j = await res.json();
+      if(j.ok) {
+        alert("تم إلغاء الحجز بنجاح.");
+        load();
+      } else {
+        alert("خطأ: " + j.msg);
+      }
+    } catch(e) {
+      alert("خطأ في الاتصال بالسيرفر.");
+    }
+  }
+
+  async function markAttendance(id, status) {
+    if (!confirm(`تأكيد تسجيل المريض كـ ${status === 'attended' ? 'حاضر' : 'غائب'}؟`)) return;
+    try {
+      const res = await fetch('../api/booking_cancel.php', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ booking_id: id, attendance_status: status })
+      });
+      const j = await res.json();
+      if (j.ok) {
+        alert(`تم تحديث الحضور بنجاح (${status === 'attended' ? 'حاضر' : 'غائب'})`);
+        load(); // إعادة تحميل القائمة
+      } else {
+        alert("خطأ: " + j.msg);
+      }
+    } catch(e) {
+      alert("خطأ في الاتصال بالسيرفر.");
+    }
+  }
+
+  [elSearch, elTime, elStatus].forEach(el => {
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>التقارير المالية والعمليات</title>
+  <style>
+    :root{
+      --p1:#0c3b5e;--p2:#1a73e8;--a:#27ae60;--g:#d4af37;--d:#e74c3c;
+      --bg:#f0f4f8;--c:#fff;--t:#1f2937;--m:#6b7280;--b:#e5e7eb;
+      --sh:0 12px 28px rgba(0,0,0,.12);--grad:linear-gradient(135deg,var(--p1),var(--p2));
+    }
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0;background:var(--bg);color:var(--t);overflow-x:hidden}
+    header{background:var(--grad);color:#fff;padding:20px 16px 40px;border-bottom:5px solid var(--g)}
+    .top{max-width:1200px;margin:0 auto;padding:0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .title{font-weight:900;font-size:20px}
+    .btnTop{border:none;cursor:pointer;font-weight:900;padding:10px 14px;border-radius:14px;color:#fff;background:rgba(255,255,255,.18); transition:0.3s;}
+    .btnTop:hover{background:rgba(255,255,255,.3);}
+    .wrap{max-width:1200px;margin:-24px auto 30px;padding:0 14px;position:relative;z-index:10}
+    .panel{background:var(--c);border:1px solid var(--b);border-radius:22px;box-shadow:var(--sh);overflow:hidden}
+    .head{padding:18px 20px;border-bottom:1px solid var(--b);color:var(--p1);font-weight:900;background:#fbfdff; font-size:16px;}
+    .body{padding:20px}
+    label{display:block;margin:10px 0 6px;color:var(--m);font-weight:900;font-size:13px}
+    select,input{width:100%;padding:12px;border-radius:12px;border:2px solid #e1e1e1;outline:none;background:#fff; font-weight:bold; color:var(--p1);}
+    select:focus,input:focus{border-color:var(--p2);box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+    .grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:15px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px; border-bottom: 1px dashed var(--b); padding-bottom: 20px;}
+    .btn{border:none;cursor:pointer;font-weight:900;padding:12px 20px;border-radius:12px;color:#fff; transition:0.3s;}
+    .btn.run{background:linear-gradient(135deg,var(--a),#2ecc71); box-shadow:0 4px 12px rgba(39, 174, 96, 0.3);}
+    .btn.run:hover{transform:translateY(-2px);}
+    .btn.gray{background:#6b7280}
+    .btn.print{background:var(--p1)}
+    
+    .sum{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:15px;margin-top:20px}
+    .box{border:1px solid var(--b);border-radius:16px;padding:16px; background:#fdfdfd; box-shadow:0 2px 8px rgba(0,0,0,0.04);}
+    .k{color:var(--m);font-weight:900;font-size:13px}
+    .v{font-weight:900;margin-top:8px;font-size:22px; color:var(--p2);}
+
+    table{width:100%;border-collapse:collapse;margin-top:20px}
+    th,td{padding:12px;border-bottom:1px solid var(--b);text-align:right}
+    th{background:#f9fafb; color:var(--p1);}
+    
+    .pill { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: bold; display:inline-block;}
+    .pill.draft { background: #f3f4f6; color: #4b5563; }
+    .pill.finalized { background: #e0e7ff; color: #3730a3; }
+    .pill.printed { background: #dcfce7; color: #166534; }
+    .pill.cancelled { background: #fee2e2; color: #991b1b; }
+
+    @media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.sum{grid-template-columns:1fr 1fr}}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}.sum{grid-template-columns:1fr} table{display:block; overflow-x:auto; white-space:nowrap;}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="title">التقارير والإحصائيات</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="head">نظام الفرز والبحث المتقدم</div>
+    <div class="body">
+      <form onsubmit="event.preventDefault(); loadReport();">
+        <div class="grid">
+          <div><label>من تاريخ</label><input id="from" type="date"></div>
+          <div><label>إلى تاريخ</label><input id="to" type="date"></div>
+          <div>
+            <label>المحلل</label>
+            <select id="analyst">
+              <option value="">جميع المحللين</option>
+            </select>
+          </div>
+          <div>
+            <label>الحالة</label>
+            <select id="status">
+              <option value="">جميع الحالات</option>
+              <option value="draft">مسودة</option>
+              <option value="finalized">مثبت</option>
+              <option value="printed">مطبوع</option>
+              <option value="cancelled">ملغي</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn run" type="submit">تطبيق الفرز 🔍</button>
+          <button class="btn gray" type="button" onclick="resetFilters()">إلغاء الفرز ✖</button>
+          <button class="btn print" type="button" onclick="printReport()">طباعة التقرير 🖨</button>
+        </div>
+      </form>
+
+      <div class="sum">
+        <div class="box"><div class="k">الدخل الإجمالي</div><div class="v" id="s_income">0 د.ع</div></div>
+        <div class="box"><div class="k">عدد الحجوزات</div><div class="v" id="s_count">0</div></div>
+        <div class="box"><div class="k">النتائج المثبتة</div><div class="v" id="s_finalized">0</div></div>
+        <div class="box"><div class="k">المطبوعات</div><div class="v" id="s_printed">0</div></div>
+      </div>
+
+      <table>
+<thead>
+      <tr>
+        <th style="width: 5%;">#</th>
+        <th style="width: 20%;">اسم المريض</th>
+        <th style="width: 15%;">رقم الهاتف</th> <th style="width: 15%;">المحلل</th>
+        <th style="width: 15%;">المبلغ</th>
+        <th style="width: 10%;">الحالة</th>
+        <th style="width: 20%;">تاريخ ووقت الحجز</th>
+      </tr>
+    </thead>        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  function fmt(n) {
+    return Math.round(Number(n || 0)).toLocaleString() + ' د.ع';
+  }
+
+  function pillName(st) {
+    const map = {
+      draft: 'مسودة',
+      finalized: 'مثبت',
+      printed: 'مطبوع',
+      cancelled: 'ملغي'
+    };
+    return map[st] || st || '—';
+  }
+
+  function normalizeText(v) {
+    return (v ?? '').toString().trim();
+  }
+
+  function normalizeDate(v) {
+    if (!v) return '';
+    return String(v).trim();
+  }
+
+  function getDisplayDate(row) {
+    let d =
+      normalizeDate(row.safe_date) ||
+      normalizeDate(row.report_date) ||
+      normalizeDate(row.created_at) ||
+      '';
+
+    if (!d) return '—';
+
+    d = d.replace('T', ' ');
+    if (d.length >= 16) return d.substring(0, 16);
+    if (d.length >= 10) return d.substring(0, 10);
+    return d;
+  }
+
+  function getQueryString() {
+    const qs = new URLSearchParams();
+
+    const from = document.getElementById('from')?.value || '';
+    const to = document.getElementById('to')?.value || '';
+    const analyst = document.getElementById('analyst')?.value || '';
+    const status = document.getElementById('status')?.value || '';
+
+    if (from) qs.set('from', from);
+    if (to) qs.set('to', to);
+    if (analyst) qs.set('analyst_id', analyst);
+    if (status) qs.set('status', status);
+
+    return qs.toString();
+  }
+
+  async function loadAnalysts() {
+    try {
+      const r = await fetch('../api/admin_analysts_list.php', {
+        credentials: 'include',
+        cache: 'no-store'
+      });
+
+      const d = await r.json();
+      const sel = document.getElementById('analyst');
+      if (!sel) return;
+
+      sel.innerHTML = '<option value="">جميع المحللين</option>';
+
+      if (d.ok && Array.isArray(d.rows)) {
+        d.rows.forEach(a => {
+          const op = document.createElement('option');
+          op.value = a.id;
+
+          const fullName = [
+            a.first_name,
+            a.father_name,
+            a.mother_name,
+            a.last_name
+          ]
+            .map(normalizeText)
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+
+          op.textContent =
+            fullName ||
+            normalizeText(a.name) ||
+            normalizeText(a.username) ||
+            ('محلل ' + a.id);
+
+          sel.appendChild(op);
+        });
+      }
+    } catch (e) {
+      console.error('مشكلة في جلب المحللين:', e);
+    }
+  }
+
+  function resetFilters() {
+    const from = document.getElementById('from');
+    const to = document.getElementById('to');
+    const analyst = document.getElementById('analyst');
+    const status = document.getElementById('status');
+
+    if (from) from.value = '';
+    if (to) to.value = '';
+    if (analyst) analyst.value = '';
+    if (status) status.value = '';
+
+    loadReport();
+  }
+
+  function printReport() {
+    window.open('admin_reports_print.html?' + getQueryString(), '_blank');
+  }
+
+  async function loadReport() {
+    const tb = document.getElementById('tbody');
+    if (!tb) return;
+
+    try {
+      tb.innerHTML = `
+        <tr>
+          <td colspan="7" style="text-align:center; padding:30px; font-weight:bold; color:var(--p1);">
+            جاري جلب البيانات... ⏳
+          </td>
+        </tr>
+      `;
+
+      const response = await fetch('../api/admin_bookings_list.php?' + getQueryString(), {
+        credentials: 'include',
+        cache: 'no-store'
+      });
+
+      const d = await response.json();
+
+      if (!d.ok) {
+        tb.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center; padding:30px; font-weight:bold; color:var(--d);">
+              خطأ من السيرفر: ${d.msg || 'تعذر جلب البيانات'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const rows = Array.isArray(d.rows) ? d.rows : [];
+
+      let income = 0;
+      let finalized = 0;
+      let printed = 0;
+
+      rows.forEach(row => {
+        income += Number(row.total || 0);
+        if (row.status === 'finalized') finalized++;
+        if (row.status === 'printed') printed++;
+      });
+
+      document.getElementById('s_income').textContent = fmt(income);
+      document.getElementById('s_count').textContent = rows.length;
+      document.getElementById('s_finalized').textContent = finalized;
+      document.getElementById('s_printed').textContent = printed;
+
+      tb.innerHTML = '';
+
+      if (rows.length === 0) {
+        tb.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center; padding:30px; font-weight:bold; color:var(--m);">
+              لا توجد نتائج تطابق الفرز الحالي 🔍
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      rows.forEach((row, i) => {
+        const tr = document.createElement('tr');
+
+        // سحب البيانات من المتغير row وليس r
+        const patientName = normalizeText(row.full_name) || normalizeText(row.patient_name) || '—';
+        const analystName = normalizeText(row.analyst_name) || '—';
+        const totalText = fmt(row.total);
+        const dateToShow = getDisplayDate(row);
+        const phone = normalizeText(row.phone) || '—';
+
+        tr.innerHTML = `
+          <td>${i + 1}</td>
+          <td style="font-weight:bold;">${patientName}</td>
+          <td dir="ltr" style="font-weight:bold; color:#6b7280;">${phone}</td>
+          <td>${analystName}</td>
+          <td style="color:var(--p2); font-weight:bold;">${totalText}</td>
+          <td><span class="pill ${row.status}">${pillName(row.status)}</span></td>
+          <td dir="ltr" style="text-align:right; font-weight:bold; color:var(--m);">${dateToShow}</td>
+        `;
+        tb.appendChild(tr);
+      });
+
+    } catch (e) {
+      console.error('خطأ في تحميل التقرير:', e);
+      tb.innerHTML = `
+        <tr>
+          <td colspan="7" style="text-align:center; padding:30px; font-weight:bold; color:var(--d);">
+            حدث خطأ في الاتصال بالسيرفر!
+          </td>
+        </tr>
+      `;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', async function () {
+    const from = document.getElementById('from');
+    const to = document.getElementById('to');
+    const analyst = document.getElementById('analyst');
+    const status = document.getElementById('status');
+
+    if (from) from.addEventListener('change', loadReport);
+    if (to) to.addEventListener('change', loadReport);
+    if (analyst) analyst.addEventListener('change', loadReport);
+    if (status) status.addEventListener('change', loadReport);
+
+    await loadAnalysts();
+    await loadReport();
+  });
+</script>
+</body>
+</html>

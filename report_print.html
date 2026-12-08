@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>التقرير النهائي للتحاليل</title>
+  <style>
+    body { margin:0; background:#eef3f8; font-family:"Segoe UI",Arial; color:#1f2937; }
+    .page { max-width:900px; margin:20px auto; padding:0 10px; }
+    .sheet { background:#fff; border-radius:12px; box-shadow:0 8px 16px rgba(0,0,0,.08); padding-bottom: 20px; overflow:hidden;}
+    .head { background:linear-gradient(135deg,#0c3b5e,#1a73e8); color:#fff; padding:15px 20px; border-bottom:4px solid #d4af37; display:flex; justify-content:space-between; align-items:center; }
+    #qrcode { background: #fff; padding: 5px; border-radius: 8px; }
+    table { width:100%; border-collapse:collapse; margin-top: 10px; }
+    th, td { padding:14px 10px; border-bottom:1px solid #e5e7eb; text-align:right; }
+    .action-bar{max-width:900px;margin:10px auto;display:flex;justify-content:center;gap:10px}
+    .btn{padding:10px 16px; border:none; border-radius:10px; cursor:pointer; font-weight:800; color:#fff;}
+    @media print { .action-bar { display: none !important; } }
+  </style>
+  <script src="https://cdn.jsdelivr.net/gh/ushelp/EasyQRCodeJS@master/dist/easy.qrcode.min.js"></script>
+</head>
+<body>
+<div class="action-bar"><button class="btn" style="background:#27ae60" onclick="window.print()">طباعة</button></div>
+<div class="page">
+  <div class="sheet">
+    <div class="head">
+      <div><div style="font-size:22px; font-weight:900;">مختبر نور الشمس</div></div>
+      <div id="qrcode"></div>
+    </div>
+    <div style="padding:20px;">
+      <h3 id="p_name">الاسم: —</h3>
+      <table>
+        <thead><tr><th>التحليل</th><th>النتيجة</th></tr></thead>
+        <tbody id="tb_results"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const sp = new URLSearchParams(location.search);
+const bid = sp.get('id');
+
+async function loadReportData(){
+  const res = await fetch(`../api/booking_get.php?id=${bid}`);
+  const data = await res.json();
+  const r = await fetch(`../api/result_get.php?booking_id=${bid}`).then(x=>x.json());
+  
+  document.getElementById('p_name').textContent = "الاسم: " + data.booking.full_name;
+  let qrText = `مختبر الشمس\nالاسم: ${data.booking.full_name}\nالنتائج:\n`;
+  
+  const tb = document.getElementById('tb_results');
+  data.tests.forEach(t => {
+    const val = r.result.results[t.id] || '—';
+    qrText += `- ${t.name}: ${val}\n`;
+    tb.innerHTML += `<tr><td>${t.name}</td><td>${val}</td></tr>`;
+  });
+
+  new QRCode(document.getElementById("qrcode"), {
+    text: qrText,
+    width: 120,
+    height: 120,
+    correctLevel: QRCode.CorrectLevel.H
+  });
+}
+window.onload = loadReportData;
+</script>
+</body>
+</html>

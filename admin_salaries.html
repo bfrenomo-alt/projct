@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>الرواتب والحوافز - نظام الهدف (تارجت)</title>
+  <style>
+    :root{
+      --p1:#0c3b5e;--p2:#1a73e8;--a:#27ae60;--g:#d4af37;--d:#e74c3c;
+      --bg:#f0f4f8;--b:#e5e7eb;--c:#fff;--t:#1f2937;--m:#6b7280;
+      --sh:0 12px 28px rgba(0,0,0,.12);
+      --grad:linear-gradient(135deg,var(--p1),var(--p2));
+    }
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0;background:var(--bg);color:var(--t)}
+    
+    header{background:var(--grad);color:#fff;padding:20px 14px 40px;border-bottom:5px solid var(--g)}
+    .top{max-width:1200px;margin:0 auto;padding:0 8px;display:flex;justify-content:space-between;align-items:center;}
+    .title{font-weight:900;font-size:20px}
+
+    .wrap{max-width:1200px;margin:-25px auto 30px;padding:0 12px; position:relative; z-index:10;}
+    
+    .panel{
+      background:var(--c);border:1px solid var(--b);border-radius:18px;
+      box-shadow:var(--sh);overflow:hidden; margin-bottom: 20px;
+    }
+    .head{
+      padding:16px;border-bottom:1px solid var(--b);
+      display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+      background:#fdfdfd;
+    }
+    
+    .body{padding:20px 16px}
+    
+    .btn-group { display:flex; gap:10px; align-items:center; }
+    .btn2{border:none;cursor:pointer;font-weight:900;padding:12px 20px;border-radius:12px;color:#fff; font-size:14px; transition:0.3s;}
+    .btn2.save{background:linear-gradient(135deg,var(--a),#2ecc71); box-shadow: 0 4px 12px rgba(39, 174, 96, 0.2);}
+    .btn2.save:hover{transform: translateY(-2px);}
+    .btn2.refresh{background:#e5e7eb; color:var(--p1);}
+    .btn2.refresh:hover{background:#d1d5db;}
+    
+    .month-picker { padding:10px 14px; border:2px solid var(--b); border-radius:12px; outline:none; font-weight:bold; color:var(--p1); }
+    .month-picker:focus { border-color:var(--p2); }
+
+    table{width:100%;border-collapse:collapse;margin-top:5px;}
+    th,td{padding:12px 10px;border-bottom:1px solid var(--b);text-align:center; vertical-align:middle;}
+    th{background:#f9fafb; color:var(--p1); font-size:13px;}
+    .num{width:120px;padding:10px;border:2px solid #e1e1e1;border-radius:10px; text-align:center; font-weight:bold;}
+    .num:focus{border-color:var(--p2); outline:none;}
+
+    .text-name { font-weight:bold; color:var(--t); text-align:right;}
+    .text-actual { font-size:18px; font-weight:900; color:var(--p2); }
+    .text-rate { font-size:13px; color:var(--m); font-weight:bold; }
+    
+    .badge { padding:6px 12px; border-radius:8px; font-weight:900; font-size:14px; display:inline-block;}
+    .badge.plus { background:#e6f4ea; color:#137333; }
+    .badge.minus { background:#fce8e6; color:#c5221f; }
+    .badge.zero { background:#f1f3f4; color:#5f6368; }
+
+    .row-total { color: var(--p1); font-size: 18px; font-weight: 900; background: #eaf2ff; border-radius: 8px;}
+
+    .msg{font-weight:900; font-size:14px; margin:0;}
+    .msg.ok{color:#0f7a3b}
+    .msg.err{color:#b91c1c}
+
+    
+    @media(max-width:900px){ table {display:block; overflow-x:auto; white-space:nowrap;} }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="title">إدارة الرواتب والحوافز</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    
+    <div class="head">
+      <div style="display:flex; gap:15px; align-items:center;">
+        <label for="month_filter" style="font-weight:bold; color:var(--p1);">اختر الشهر:</label>
+        <input type="month" id="month_filter" class="month-picker" onchange="loadSalaries()">
+      </div>
+      
+      <div id="global_msg" class="msg"></div>
+      
+      <div class="btn-group">
+        <button class="btn2 refresh" onclick="loadSalaries()">تحديث 🔄</button>
+        <button class="btn2 save" onclick="saveSalaries()">حفظ الإعدادات ✅</button>
+      </div>
+    </div>
+
+    <div class="body">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:right;">اسم المحلل</th>
+            <th>الراتب الأساسي (د.ع)</th>
+            <th>الهدف الشهري (تحاليل)</th>
+            <th>المنجز الفعلي (باركودات)</th>
+            <th>قيمة التحليل</th>
+            <th>الحافز / الخصم</th>
+            <th>المرتب النهائي</th>
+          </tr>
+        </thead>
+        <tbody id="tb_salaries">
+          </tbody>
+      </table>
+
+    
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "../api";
+
+// ضبط الشهر الحالي افتراضياً
+const today = new Date();
+const currentMonthStr = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
+document.getElementById('month_filter').value = currentMonthStr;
+
+// دالة تنسيق العملة
+function fmt(n) { return Math.round(n || 0).toLocaleString(); }
+
+async function authGuard() {
+  try {
+    const me = await fetch(`${API}/auth_me.php`, { credentials: 'include' }).then(r => r.json());
+    if (!me.ok || !me.user || me.user.role !== 'admin') { location.href = 'role_select.html'; return false; }
+    return true;
+  } catch (err) { location.href = 'role_select.html'; return false; }
+}
+
+// دالة حساب الصف الواحد ديناميكياً
+function calcRow(tr) {
+  const baseSalary = Number(tr.querySelector('[data-k="base_salary"]').value) || 0;
+  const targetTests = Number(tr.querySelector('[data-k="target_tests"]').value) || 0;
+  const actualTests = Number(tr.dataset.actual) || 0;
+  
+  const rateCell = tr.querySelector('.cell-rate');
+  const diffCell = tr.querySelector('.cell-diff');
+  const finalCell = tr.querySelector('.cell-final');
+
+  if (targetTests <= 0 || baseSalary <= 0) {
+    rateCell.textContent = '0 د.ع';
+    diffCell.innerHTML = `<span class="badge zero">0</span>`;
+    finalCell.textContent = '0 د.ع';
+    return;
+  }
+
+  // حساب قيمة التحليل الواحد
+  const ratePerTest = baseSalary / targetTests;
+  rateCell.textContent = fmt(ratePerTest) + ' د.ع';
+
+  // حساب المرتب النهائي (المنجز الفعلي * قيمة التحليل)
+  const finalSalary = actualTests * ratePerTest;
+  finalCell.textContent = fmt(finalSalary) + ' د.ع';
+
+  // حساب الحافز أو الخصم للتوضيح
+  const diff = finalSalary - baseSalary;
+  if (diff > 0) {
+    diffCell.innerHTML = `<span class="badge plus">+ ${fmt(diff)} د.ع (حافز)</span>`;
+  } else if (diff < 0) {
+    diffCell.innerHTML = `<span class="badge minus">${fmt(diff)} د.ع (خصم)</span>`;
+  } else {
+    diffCell.innerHTML = `<span class="badge zero">مُطابق للهدف</span>`;
+  }
+}
+
+async function loadSalaries() {
+  const msg = document.getElementById("global_msg");
+  const month = document.getElementById("month_filter").value;
+  msg.className = "msg"; msg.style.color = "var(--p1)"; msg.textContent = "جاري التحميل...";
+
+  if (!await authGuard()) return;
+
+  try {
+    // تم التعديل هنا: استخدام ملف الجلب المعدل
+    const res = await fetch(`${API}/incentive_settings_get.php?month=${month}`, { credentials: 'include' });
+    const data = await res.json();
+    
+    const tb = document.getElementById('tb_salaries');
+    tb.innerHTML = '';
+    
+    if (data.ok && data.rows) {
+      data.rows.forEach(x => {
+        const actualCount = Number(x.actual_barcodes || 0);
+        const tr = document.createElement('tr');
+        tr.dataset.analystId = x.analyst_id;
+        tr.dataset.actual = actualCount; // تخزين المنجز الفعلي في الـ Data Attribute
+
+        tr.innerHTML = `
+          <td class="text-name">${x.analyst_name || 'بدون اسم'}</td>
+          <td><input class="num cost-input" type="number" step="1000" min="0" data-k="base_salary" value="${Number(x.base_salary || 0)}"></td>
+          <td><input class="num cost-input" type="number" step="1" min="0" data-k="target_tests" value="${Number(x.target_tests || 0)}"></td>
+          <td class="text-actual">${actualCount}</td>
+          <td class="text-rate cell-rate">0 د.ع</td>
+          <td class="cell-diff"><span class="badge zero">0</span></td>
+          <td class="row-total cell-final">0 د.ع</td>
+        `;
+        
+        // ربط حدث التغيير لعمل حساب تلقائي فوري
+        const inputs = tr.querySelectorAll('.cost-input');
+        inputs.forEach(input => {
+          input.addEventListener('input', () => calcRow(tr));
+        });
+
+        tb.appendChild(tr);
+        calcRow(tr); // تشغيل الحساب للمرة الأولى عند التحميل
+      });
+    }
+
+    msg.textContent = "تم تحديث البيانات";
+    setTimeout(() => { if(msg.textContent === "تم تحديث البيانات") msg.textContent = ""; }, 2000);
+
+  } catch (err) {
+    console.error(err);
+    // تم تعديل رسالة الخطأ لتكون منطقية
+    const tb = document.getElementById('tb_salaries');
+    if(tb.innerHTML === ''){
+        msg.className = "msg err"; msg.textContent = "حدث خطأ في جلب البيانات من السيرفر.";
+    }
+  }
+}
+
+async function saveSalaries() {
+  const msg = document.getElementById("global_msg");
+  const month = document.getElementById("month_filter").value;
+  msg.className = "msg"; msg.style.color = "var(--p1)"; msg.textContent = "جاري الحفظ...";
+
+  const rows = [...document.querySelectorAll('#tb_salaries tr')].map(tr => ({
+    analyst_id: Number(tr.dataset.analystId),
+    base_salary: Number(tr.querySelector('[data-k="base_salary"]')?.value || 0),
+    target_tests: Number(tr.querySelector('[data-k="target_tests"]')?.value || 0)
+  }));
+
+  try {
+    // تم التعديل هنا: استخدام ملف الحفظ المعدل
+    const res = await fetch(`${API}/incentive_settings_save.php`, {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ month, rows })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.msg || "فشل الحفظ");
+
+    msg.className = "msg ok"; 
+    msg.textContent = "تم الحفظ بنجاح ✅";
+    setTimeout(() => { if(msg.textContent === "تم الحفظ بنجاح ✅") msg.textContent = ""; }, 4000);
+    
+  } catch (err) {
+    console.error(err);
+    // تم تعديل رسالة الخطأ
+    msg.className = "msg err"; msg.textContent = "حدث خطأ أثناء الاتصال بالسيرفر للحفظ.";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadSalaries);
+</script>
+</body>
+</html>

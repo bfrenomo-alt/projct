@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>إدارة الموظفين والصلاحيات</title>
+  <style>
+    :root{
+      --primary1:#0c3b5e; --primary2:#1a73e8; --accent:#27ae60;
+      --gold:#d4af37; --danger:#e74c3c; --violet:#7c3aed; --orange:#f59e0b;
+      --bg:#f0f4f8; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+      --shadow:0 12px 28px rgba(0,0,0,.12);
+      --grad:linear-gradient(135deg, var(--primary1), var(--primary2));
+    }
+    *{box-sizing:border-box; font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0; background:var(--bg); color:var(--text);overflow-x:hidden}
+    header{background:var(--grad); color:#fff; padding:20px 16px 40px; border-bottom:5px solid var(--gold)}
+    .top{max-width:1200px; margin:0 auto; padding:0 8px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+    .title{font-weight:900; font-size:18px}
+    .btnTop{border:none; cursor:pointer; font-weight:900; padding:10px 12px; border-radius:14px; color:#fff; background:rgba(255,255,255,.18)}
+    .wrap{max-width:1200px; margin:-14px auto 30px; padding:0 12px}
+    .panel{background:var(--card); border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow); overflow:hidden}
+    .head{padding:18px 20px; border-bottom:1px solid var(--border); color:var(--primary1); font-weight:900; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:#fbfdff;}
+    .body{padding:20px}
+    label{display:block; margin:10px 0 6px; color:var(--muted); font-weight:900; font-size:12px}
+    input, select{width:100%; padding:12px; border-radius:14px; border:2px solid #e1e1e1; outline:none; background:#fff; font-weight:bold;}
+    input:focus, select:focus{border-color:var(--primary2); box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+    
+    .grid4{display:grid; grid-template-columns: repeat(4, 1fr); gap:10px}
+    .grid3{display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:10px}
+    .grid2{display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px}
+    
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+    .btn{border:none; cursor:pointer; font-weight:900; padding:12px 14px; border-radius:14px; color:#fff}
+    .btn.save{background:linear-gradient(135deg, var(--accent), #2ecc71)}
+    .btn.gray{background:#6b7280}
+    .msg{margin-top:10px; font-weight:900}
+    .msg.ok{color:#0f7a3b}
+    .msg.err{color:#b91c1c}
+    
+    table{width:100%; border-collapse:collapse; margin-top:14px}
+    th,td{padding:10px; border-bottom:1px solid var(--border); text-align:right}
+    th{background:#f9fafb}
+    .pill{display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:900}
+    .pill.leave{background:#fff7da; color:#8a6a00; border:1px solid #f1d36a}
+    .pill.ok{background:#eaf7ef; color:var(--accent); border:1px solid #bfe6cf}
+    .pill.admin{background:#e0e7ff; color:#3730a3; border:1px solid #c7d2fe}
+    
+    .action-btn{border:none; border-radius:999px; padding:7px 12px; font-size:12px; font-weight:900; cursor:pointer; color:#fff; margin:2px; box-shadow:0 8px 16px rgba(0,0,0,.08);}
+    .btn-view{background:var(--violet)}
+    .btn-edit{background:var(--primary2)}
+    .btn-leave{background:var(--orange)}
+    .btn-del{background:var(--danger)}
+    
+    .backdrop{position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; padding:16px; z-index:999}
+    .modal{background:#fff; width:500px; max-width:100%; border-radius:18px; box-shadow:0 20px 55px rgba(0,0,0,.25); overflow:hidden}
+    .modal .mhead{padding:14px 16px; border-bottom:1px solid var(--border); font-weight:900; color:var(--primary1); background:#f8fafc;}
+    .modal .mbody{padding:20px 16px; color:#333; font-weight:600; line-height:1.8}
+    .modal .mfoot{padding:14px 16px; border-top:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+    
+    @media(max-width:768px){ .grid4, .grid3, .grid2{grid-template-columns:1fr} }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="top">
+    <div class="title">إدارة الموظفين والصلاحيات</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="head">
+      <div>إضافة / تعديل موظف</div>
+      <button class="btnTop" type="button" onclick="logout()">تسجيل خروج</button>
+    </div>
+
+    <div class="body">
+      <form onsubmit="save(event)">
+        <input type="hidden" id="id">
+
+        <div class="grid2" style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px dashed var(--border);">
+          <div>
+            <label style="color:var(--primary2); font-size:14px;">نوع الحساب والصلاحية</label>
+            <select id="role" style="border-color:var(--primary2); background:#f0f9ff; cursor:pointer;">
+              <option value="analyst" selected>محلل مختبر (Analyst)</option>
+              <option value="admin">إدارة / تقني نظام (Admin)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ========== حقل جديد: مخصص للسحب الخارجي ========== -->
+        <div class="grid2" style="margin-bottom: 15px;">
+          <div>
+            <label style="display: flex; align-items: center; gap: 10px;">
+              <input type="checkbox" id="can_visit_outside" value="1" checked>
+              <span style="font-weight:900;">يمكنه إجراء سحب خارج العيادة (زيارات منزلية)</span>
+            </label>
+          </div>
+        </div>
+        <!-- ================================================= -->
+
+        <div class="grid4">
+          <div><label>الاسم</label><input id="first_name" required></div>
+          <div><label>اسم الأب</label><input id="father_name" required></div>
+          <div><label>اسم الجد</label><input id="mother_name" required></div>
+          <div><label>اللقب</label><input id="last_name" required></div>
+        </div>
+
+        <div class="grid3">
+          <div>
+            <label>التحصيل الدراسي</label>
+            <select id="qualification">
+              <option value="دبلوم">دبلوم</option>
+              <option value="بكلوريوس" selected>بكلوريوس</option>
+              <option value="ماجستير">ماجستير</option>
+              <option value="دكتوراه">دكتوراه</option>
+            </select>
+          </div>
+          <div><label>الجامعة</label><input id="university" placeholder="اسم الجامعة"></div>
+          <div>
+            <label>خبرة عمل سابقة؟</label>
+            <select id="has_experience" onchange="toggleExperienceYears()">
+              <option value="لا">لا (أول عمل)</option>
+              <option value="نعم">نعم (توجد خبرة)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2">
+           <div><label>السكن الحالي</label><input id="address" placeholder="المحافظة - المنطقة"></div>
+           <div id="exp_years_div" style="display:none;">
+              <label>عدد سنوات الخبرة</label>
+              <input type="number" id="experience_years" placeholder="مثال: 3" min="0">
+           </div>
+        </div>
+
+        <div class="grid3" style="margin-top:10px;">
+           <div><label>يوم الميلاد</label><input type="number" id="birth_day" placeholder="DD" min="1" max="31"></div>
+           <div><label>شهر الميلاد</label><input type="number" id="birth_month" placeholder="MM" min="1" max="12"></div>
+           <div><label>سنة الميلاد</label><input type="number" id="birth_year" placeholder="YYYY" min="1950" max="2010"></div>
+        </div>
+
+        <div class="grid2" style="margin-top:15px; padding-top:15px; border-top:1px dashed var(--border);">
+          <div>
+              <label>اسم المستخدم</label>
+              <input id="username" required pattern="^[A-Za-z]+$" title="يجب أن يحتوي على أحرف إنجليزية فقط بدون مسافات أو أرقام" placeholder="حروف إنجليزية فقط (مثل: ali)" dir="ltr">
+          </div>
+          <div>
+              <label id="passwordLabel">كلمة السر</label>
+              <input id="password" type="password" pattern="^[A-Za-z0-9]+$" title="يجب أن تحتوي على أحرف إنجليزية وأرقام فقط" placeholder="••••••••" dir="ltr">
+          </div>
+        </div>
+
+        <input type="hidden" id="is_on_leave" value="0">
+
+        <div class="actions">
+          <button class="btn save" id="btnSave" type="submit">إضافة</button>
+          <button class="btn gray" type="button" onclick="resetForm()">مسح الحقول</button>
+        </div>
+
+        <div id="msg" class="msg"></div>
+      </form>
+
+      <!-- جدول المحللين -->
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الاسم الكامل</th>
+            <th>المستخدم</th>
+            <th>الصلاحية</th>
+            <th>سحب خارجي</th>   <!-- عمود جديد -->
+            <th>الحالة</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="mhead" id="modalTitle">تنبيه</div>
+    <div class="mbody" id="modalBody"></div>
+    <div class="mfoot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script>
+  let analysts = [];
+  let deleteId = 0;
+
+  function setMsg(type, text) {
+    const el = document.getElementById("msg");
+    el.className = "msg " + (type || "");
+    el.textContent = text || "";
+  }
+
+  function fullName(a) {
+    const parts = [a.first_name, a.father_name, a.mother_name, a.last_name].filter(Boolean);
+    return parts.join(" ").trim() || "—";
+  }
+
+  function setModeAdd() {
+    document.getElementById("btnSave").textContent = "إضافة";
+    document.getElementById("password").required = true;
+    document.getElementById("passwordLabel").textContent = "كلمة السر (مطلوب)";
+  }
+
+  function setModeEdit() {
+    document.getElementById("btnSave").textContent = "تعديل";
+    document.getElementById("password").required = false;
+    document.getElementById("passwordLabel").textContent = "كلمة السر (اختياري)";
+  }
+
+  function toggleExperienceYears() {
+    const val = document.getElementById("has_experience").value;
+    const div = document.getElementById("exp_years_div");
+    if (div) div.style.display = (val === "نعم") ? "block" : "none";
+  }
+
+  async function load() {
+    try {
+      const res = await fetch("../api/admin_analysts_list.php");
+      const data = await res.json();
+      if (!data.ok) return setMsg("err", data.msg || "فشل الجلب");
+      analysts = data.rows || [];
+      render();
+    } catch (e) { setMsg("err", "خطأ الاتصال"); }
+  }
+
+  function render() {
+    const tb = document.getElementById("tbody");
+    tb.innerHTML = "";
+
+    analysts.forEach((a, i) => {
+      const tr = document.createElement("tr");
+      
+      // حالة الموظف (نشط/مجاز/غير نشط)
+      const state = (a.is_on_leave == 1 || a.is_on_leave == true)
+        ? '<span class="pill leave">مجاز</span>'
+        : (Number(a.is_active) === 1
+          ? '<span class="pill ok">نشط</span>'
+          : '<span class="pill leave" style="background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb">غير نشط</span>');
+
+      // نوع الصلاحية
+      const roleBadge = a.role === 'admin' 
+        ? '<span class="pill admin">إدارة / تقني</span>' 
+        : '<span class="pill" style="background:#f3f4f6; border:1px solid #e5e7eb">محلل</span>';
+
+      // عرض إمكانية السحب الخارجي
+      const outsideBadge = a.can_visit_outside == 1 
+        ? '<span class="pill" style="background:#dcfce7; color:#166534;">خارجي</span>' 
+        : '<span class="pill" style="background:#fee2e2; color:#991b1b;">داخلي فقط</span>';
+
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td style="font-weight:900">${fullName(a)}</td>
+        <td dir="ltr">${a.username || "—"}</td>
+        <td>${roleBadge}</td>
+        <td>${outsideBadge}</td>   <!-- الخلية الجديدة -->
+        <td>${state}</td>
+        <td>
+          <button class="action-btn btn-view" type="button" onclick="viewProfile(${a.id})">فتح 📂</button>
+          <button class="action-btn btn-edit" type="button" onclick="edit(${a.id})">تعديل</button>
+          <button class="action-btn btn-leave" type="button" onclick="toggleLeave(${a.id})">إجازة</button>
+          <button class="action-btn btn-del" type="button" onclick="askDelete(${a.id})">حذف</button>
+        </td>
+      `;
+      tb.appendChild(tr);
+    });
+  }
+
+  function viewProfile(id) {
+    const a = analysts.find(x => x.id == id);
+    if (!a) return;
+    
+    document.getElementById("modalTitle").textContent = "الملف الشخصي: " + (a.name || a.username);
+    
+    const bDay = a.birth_day || '--';
+    const bMonth = a.birth_month || '--';
+    const bYear = a.birth_year || '--';
+    const birthDateStr = `${bDay} / ${bMonth} / ${bYear}`;
+
+    let expDisplay = a.has_experience === 'نعم' 
+                     ? `نعم (${a.experience_years || 0} سنة)` 
+                     : 'لا';
+    let roleText = a.role === 'admin' ? 'مدير / تقني نظام' : 'محلل مختبر';
+    let outsideText = a.can_visit_outside == 1 ? 'نعم (يمكنه السحب الخارجي)' : 'لا (داخلي فقط)';  // جديد
+
+    document.getElementById("modalBody").innerHTML = `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:10px;">
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">الاسم الكامل:</span><br>
+                <strong style="color:var(--primary1);">${fullName(a)}</strong>
+            </div>
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">الصلاحية:</span><br>
+                <strong style="color:var(--violet);">${roleText}</strong>
+            </div>
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">اسم المستخدم:</span><br>
+                <strong style="color:var(--primary1);">${a.username}</strong>
+            </div>
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">سحب خارجي:</span><br>
+                <strong style="color:var(--primary1);">${outsideText}</strong>
+            </div>
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">التحصيل الدراسي:</span><br>
+                <strong style="color:var(--primary1);">${a.qualification || '—'}</strong>
+            </div>
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">تاريخ الميلاد:</span><br>
+                <strong style="color:var(--primary1);" dir="ltr">${birthDateStr}</strong>
+            </div>
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">السكن:</span><br>
+                <strong style="color:var(--primary1);">${a.address || '—'}</strong>
+            </div>
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">سنوات الخبرة سابقة:</span><br>
+                <strong style="color:var(--primary1);">${expDisplay}</strong>
+            </div>
+            <div style="border-bottom:1px solid #eee; padding-bottom:10px;">
+                <span style="color:var(--muted); font-size:12px; font-weight:bold;">تاريخ الإضافة:</span><br>
+                <strong style="color:var(--primary1);">${a.created_at || '—'}</strong>
+            </div>
+        </div>
+    `;
+    document.getElementById("modalFoot").innerHTML = `<button class="btn gray" onclick="closeModal()" style="width:100px;">إغلاق</button>`;
+    document.getElementById("modalBackdrop").style.display = "flex";
+  }
+
+  function edit(id) {
+    const a = analysts.find(x => x.id == id);
+    if (!a) return;
+
+    document.getElementById("id").value = a.id;
+    document.getElementById("first_name").value = a.first_name || "";
+    document.getElementById("father_name").value = a.father_name || "";
+    document.getElementById("mother_name").value = a.mother_name || "";
+    document.getElementById("last_name").value = a.last_name || "";
+    document.getElementById("username").value = a.username || "";
+    document.getElementById("password").value = "";
+    document.getElementById("is_on_leave").value = a.is_on_leave || "0";
+    
+    // تعبئة checkbox الخارجي
+    document.getElementById("can_visit_outside").checked = a.can_visit_outside == 1;
+    
+    document.getElementById("role").value = a.role || "analyst";
+    document.getElementById("qualification").value = a.qualification || "بكلوريوس";
+    document.getElementById("university").value = a.university || "";
+    document.getElementById("address").value = a.address || "";
+    document.getElementById("has_experience").value = a.has_experience || "لا";
+    
+    const expYearsField = document.getElementById("experience_years");
+    if (expYearsField) expYearsField.value = a.experience_years || "0";
+    toggleExperienceYears();
+
+    document.getElementById("birth_day").value = a.birth_day || "";
+    document.getElementById("birth_month").value = a.birth_month || "";
+    document.getElementById("birth_year").value = a.birth_year || "";
+
+    setModeEdit();
+    setMsg("", "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetForm() {
+    document.getElementById("id").value = "";
+    document.querySelectorAll('input').forEach(i => i.value = "");
+    document.getElementById("is_on_leave").value = "0";
+    document.getElementById("can_visit_outside").checked = true;   // افتراضيًا يمكنه الخارجي
+    document.getElementById("role").value = "analyst";
+    document.getElementById("qualification").value = "بكلوريوس";
+    document.getElementById("has_experience").value = "لا";
+    toggleExperienceYears();
+    setModeAdd();
+    setMsg("", "");
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    setMsg("", "");
+
+    const id = parseInt(document.getElementById("id").value || "0", 10);
+    const usernameInput = document.getElementById("username").value.trim();
+    const passwordInput = document.getElementById("password").value.trim();
+
+    const userRegex = /^[A-Za-z]+$/;
+    const passRegex = /^[A-Za-z0-9]+$/;
+
+    if (!userRegex.test(usernameInput)) {
+        return setMsg("err", "اسم المستخدم يجب أن يحتوي على حروف إنجليزية فقط بدون مسافات!");
+    }
+    if (passwordInput && !passRegex.test(passwordInput)) {
+        return setMsg("err", "كلمة المرور يجب أن تحتوي على حروف إنجليزية وأرقام فقط!");
+    }
+
+    // قراءة قيمة checkbox الخارجي
+    const can_visit_outside = document.getElementById("can_visit_outside").checked ? 1 : 0;
+
+    const payload = {
+      id,
+      first_name: document.getElementById("first_name").value.trim(),
+      father_name: document.getElementById("father_name").value.trim(),
+      mother_name: document.getElementById("mother_name").value.trim(),
+      last_name: document.getElementById("last_name").value.trim(),
+      username: usernameInput,
+      password: passwordInput || null,
+      role: document.getElementById("role").value,
+      is_on_leave: parseInt(document.getElementById("is_on_leave").value || "0", 10),
+      can_visit_outside: can_visit_outside,   // إرسال الحقل الجديد
+      qualification: document.getElementById("qualification").value,
+      university: document.getElementById("university").value.trim(),
+      address: document.getElementById("address").value.trim(),
+      has_experience: document.getElementById("has_experience").value,
+      experience_years: parseInt(document.getElementById("experience_years")?.value || "0", 10),
+      birth_day: document.getElementById("birth_day").value,
+      birth_month: document.getElementById("birth_month").value,
+      birth_year: document.getElementById("birth_year").value
+    };
+
+    try {
+      const res = await fetch("../api/analysts_upsert.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) return setMsg("err", data.msg || "فشل الحفظ");
+
+      setMsg("ok", id ? "تم التعديل ✅" : "تمت الإضافة ✅");
+      resetForm();
+      await load();
+    } catch (e) { setMsg("err", "خطأ الاتصال"); }
+  }
+
+  async function toggleLeave(id) {
+    const a = analysts.find(x => x.id == id);
+    if (!a) return;
+    const newVal = (a.is_on_leave == 1) ? 0 : 1;
+    try {
+      await fetch("../api/analysts_toggle_leave.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id, is_on_leave: newVal })
+      });
+      await load();
+    } catch (e) { setMsg("err", "خطأ الاتصال"); }
+  }
+
+  function askDelete(id) {
+    const a = analysts.find(x => x.id == id);
+    deleteId = id;
+    document.getElementById("modalTitle").textContent = "تأكيد الحذف";
+    document.getElementById("modalBody").textContent = `هل أنت متأكد من حذف الموظف: ${fullName(a)} ؟`;
+    document.getElementById("modalFoot").innerHTML = `
+        <button class="btn red" onclick="confirmDeleteYes()">نعم، احذف</button>
+        <button class="btn gray" onclick="closeModal()">إلغاء</button>
+    `;
+    document.getElementById("modalBackdrop").style.display = "flex";
+  }
+
+  function closeModal() { document.getElementById("modalBackdrop").style.display = "none"; }
+
+  async function confirmDeleteYes() {
+    try {
+      await fetch("../api/analysts_delete.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: deleteId })
+      });
+      closeModal();
+      await load();
+    } catch (e) { setMsg("err", "خطأ الاتصال"); }
+  }
+
+  async function logout() {
+    await fetch("../api/auth_logout.php");
+    location.href = "role_select.html";
+  }
+
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>قاعدة بيانات المرضى</title>
+  <style>
+    :root { --primary1: #0c3b5e; --primary2: #1a73e8; --accent: #27ae60; --gold: #d4af37; --danger: #e74c3c; --bg: #f0f4f8; --border: #e5e7eb; }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial; }
+    body { margin: 0; background: var(--bg); color: #1f2937; overflow-x:hidden; }
+    header { background: linear-gradient(135deg, var(--primary1), var(--primary2)); color: #fff; padding: 20px 16px 40px; border-bottom: 5px solid var(--gold); }
+    .top { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; font-weight: 900; }
+    .btnTop { border: none; padding: 10px 15px; border-radius: 10px; color: #fff; background: rgba(255,255,255,.2); cursor: pointer; font-weight: bold; }
+    .wrap { max-width: 1200px; margin: -24px auto 30px; padding: 0 14px; position:relative; z-index:10; }
+    .panel { background: #fff; border: 1px solid var(--border); border-radius: 22px; overflow: hidden; box-shadow: 0 12px 28px rgba(0,0,0,.12); }
+    .head { padding: 18px 20px; background: #fbfdff; border-bottom: 1px solid var(--border); font-weight: 900; color: var(--primary1); }
+    
+    /* تصميم الفلاتر */
+    .filter-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; padding: 20px; background: #fff; }
+    .filter-item label { display: block; font-size: 13px; font-weight: bold; color: var(--primary1); margin-bottom: 5px; }
+    .filter-item select, .filter-item input { width: 100%; padding: 10px; border-radius: 8px; border: 2px solid #e1e1e1; font-weight: bold; outline: none; }
+    .filter-item select:focus, .filter-item input:focus { border-color: var(--primary2); }
+    
+    /* الأزرار */
+    .actions { display: flex; gap: 10px; padding: 0 20px 20px; }
+    .btn { padding: 10px 20px; border: none; border-radius: 8px; font-weight: bold; color: #fff; cursor: pointer; transition: 0.3s; }
+    .btn-green { background: var(--accent); } .btn-green:hover { background: #219653; }
+    .btn-gray { background: #6b7280; } .btn-gray:hover { background: #4b5563; }
+    .btn-open { background: var(--primary2); padding: 6px 12px; border-radius: 6px; font-size: 12px; }
+
+    /* الجدول */
+    table { width: 100%; border-collapse: collapse; text-align: right; }
+    th, td { padding: 12px; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; color: var(--primary1); }
+    
+    /* النافذة المنبثقة (الطبلة) */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; backdrop-filter: blur(5px); }
+    .modal-card { background: #fff; border-radius: 15px; width: 100%; max-width: 900px; overflow: hidden; animation: popIn 0.3s; }
+    .modal-header { background: var(--primary1); color: #fff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+    .close-btn { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
+    .modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
+    .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background: #f8fafc; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center; border: 1px solid var(--border); }
+    .info-box span { display: block; font-size: 12px; color: var(--primary2); font-weight: bold; margin-bottom: 5px; }
+    .info-box strong { font-size: 15px; color: var(--primary1); }
+    @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  </style>
+</head>
+<body>
+
+<header><div class="top"><span>قاعدة بيانات المرضى المكتملين ✅</span></div></header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="head">بحث مفصل (يعرض فقط الحجوزات المكتملة والمطبوعة)</div>
+    
+  <div class="filter-box" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+      <div class="filter-item">
+          <label>المحلل</label>
+          <select id="analyst"><option value="">جميع المحللين</option></select>
+      </div>
+      <div class="filter-item">
+          <label>السنة</label>
+          <select id="year"><option value="">كل السنوات</option></select>
+      </div>
+      <div class="filter-item">
+          <label>بحث برمز UF</label>
+          <input type="text" id="uf_code" placeholder="UF-..." dir="ltr">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-green" onclick="fetchPatients()">بحث وتطبيق الفرز 🔍</button>
+      <button class="btn btn-gray" onclick="resetFilters()">إلغاء ✖</button>
+    </div>
+
+    <table>
+      <thead><tr><th>#</th><th>رمز UF</th><th>اسم المريض</th><th>الهاتف</th><th>تاريخ الزيارة</th><th>التحاليل</th><th>إجراءات</th></tr></thead>
+      <tbody id="tbody"><tr><td colspan="7" style="text-align:center;">جاري التحميل...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="patientModal" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header"><span>الملف الطبي الشامل 📋</span><button class="close-btn" onclick="document.getElementById('patientModal').style.display='none'">✖</button></div>
+    <div class="modal-body" id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+  // 1. توليد السنوات تلقائياً (من 2000 إلى السنة الحالية)
+  function popSelects() {
+    const ySel = document.getElementById('year');
+    if (!ySel) return;
+    const currYear = new Date().getFullYear();
+    ySel.innerHTML = '<option value="">كل السنوات</option>';
+    for (let y = currYear; y >= 2000; y--) {
+      const option = document.createElement('option');
+      option.value = y;
+      option.textContent = y;
+      ySel.appendChild(option);
+    }
+  }
+
+  // 2. جلب قائمة المحللين لتعبئة القائمة المنسدلة
+  async function loadAnalysts() {
+    try {
+      const r = await fetch('../api/admin_analysts_list.php?include_all=1', { credentials: 'include' });
+      const d = await r.json();
+      const sel = document.getElementById('analyst');
+      if (d.ok && d.rows) {
+        d.rows.forEach(a => {
+          const op = document.createElement('option');
+          op.value = a.id;
+          op.textContent = a.name || a.username;
+          sel.appendChild(op);
+        });
+      }
+    } catch (e) { console.error("Error loading analysts:", e); }
+  }
+
+  // 3. دالة إعادة ضبط الفلاتر
+  function resetFilters() {
+    document.getElementById('uf_code').value = '';
+    document.getElementById('year').value = '';
+    document.getElementById('analyst').value = '';
+    fetchPatients();
+  }
+
+  // 4. جلب قائمة المرضى المكتملين فقط بناءً على الفلاتر
+ async function fetchPatients() {
+  const uf = document.getElementById('uf_code').value.trim();
+  const y = document.getElementById('year').value;
+  const a = document.getElementById('analyst').value;
+  
+  const url = `../api/patients_db_list.php?uf_code=${encodeURIComponent(uf)}&year=${y}&analyst_id=${a}`;
+  const tb = document.getElementById('tbody');
+  tb.innerHTML = '<tr><td colspan="7" style="text-align:center; font-weight:bold; padding:20px;">جاري جلب البيانات... ⏳</td></tr>';
+  
+  try {
+    console.log('Fetching:', url);
+    const r = await fetch(url, { credentials: 'include' });
+    console.log('Response status:', r.status);
+    
+    if (!r.ok) {
+      throw new Error(`HTTP error! status: ${r.status}`);
+    }
+    
+    const text = await r.text();
+    console.log('Raw response:', text.substring(0, 500));
+    
+    let d;
+    try {
+      d = JSON.parse(text);
+    } catch (e) {
+      console.error('JSON parse error:', e);
+      console.error('Full response:', text);
+      throw new Error('الرد من السيرفر ليس JSON صالح');
+    }
+    
+    if (!d.ok) {
+      throw new Error(d.msg || 'فشل جلب البيانات');
+    }
+    
+    tb.innerHTML = '';
+    
+    if (d.rows && d.rows.length > 0) {
+      d.rows.forEach((row, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i + 1}</td>
+          <td dir="ltr" style="font-weight:bold; color:var(--primary2);">${row.uf_code}</td>
+          <td style="font-weight:bold;">${row.full_name}</td>
+          <td dir="ltr">${row.phone || '—'}</td>
+          <td dir="ltr">${row.created_date}</td>
+          <td style="font-size:12px; color:var(--accent); font-weight:bold;">${row.tests_list}</td>
+          <td><button class="btn btn-open" onclick="openModal('${row.uf_code}')">فتح 📂</button></td>
+        `;
+        tb.appendChild(tr);
+      });
+    } else {
+      tb.innerHTML = '<tr><td colspan="7" style="text-align:center; color:red; font-weight:bold; padding:20px;">لا توجد سجلات مكتملة تطابق البحث 🔍</td></tr>';
+    }
+  } catch (e) {
+    console.error('Exception in fetchPatients:', e);
+    tb.innerHTML = `<tr><td colspan="7" style="text-align:center; color:red; padding:20px;">حدث خطأ في الاتصال بالسيرفر: ${e.message}</td></tr>`;
+  }
+}
+  // 5. دالة فتح "طبلة" المريض مع الباركود الذكي (QR Code)
+  async function openModal(uf) {
+  const modal = document.getElementById('patientModal');
+  modal.style.display = 'flex';
+  const cont = document.getElementById('modalContent');
+  cont.innerHTML = '<h3 style="text-align:center; padding:40px;">جاري استخراج الملف الطبي... ⏳</h3>';
+
+  try {
+    const r = await fetch(`../api/patient_profile_get.php?uf_code=${encodeURIComponent(uf)}`, { credentials: 'include' });
+    const d = await r.json();
+    if (!d.ok) { cont.innerHTML = `<h3 style="color:red; text-align:center;">${d.msg}</h3>`; return; }
+
+    const p = d.patient;
+    const name = p.full_name || p.patient_name || '—';
+    const phone = p.phone || '—';
+    const age = p.age || '—';
+    const gender = p.gender || '—';
+
+    const qrData = `مختبر نور الشمس\nالمريض: ${name}\nالرمز: ${p.uf_code}\nالهاتف: ${phone}\nالعمر: ${age} سنة`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(qrData)}&color=0c3b5e`;
+
+    let vHtml = '';
+    const daysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    (d.visits || []).forEach((v, i) => {
+      const dateObj = new Date(v.report_time.replace(/-/g, '/'));
+      const dayStr = `${daysAr[dateObj.getDay()]} ${dateObj.getFullYear()}/${String(dateObj.getMonth()+1).padStart(2,'0')}/${String(dateObj.getDate()).padStart(2,'0')}`;
+      const timeStr = dateObj.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+
+      // ✅ إنشاء النص المنسق للتحاليل والنتائج
+      let formattedTests = '—';
+      if (v.tests_details && v.tests_details.length > 0) {
+        formattedTests = v.tests_details.map(t => `${t.name}: ${t.result}`).join('<br>');
+      }
+
+      vHtml += `
+        <tr style="border-bottom:1px solid #eee;">
+          <td>${i + 1}</td>
+          <td dir="rtl" style="text-align:right;">
+            <div style="font-weight:bold; color:var(--primary2);">${dayStr}</div>
+            <div style="font-size:11px; color:var(--danger);">🕒 ${timeStr}</div>
+          </td>
+          <td dir="ltr" style="font-weight:bold;">${v.barcode || '—'}</td>
+          <td style="background:#f9fafb; font-size:13px; line-height:1.6;">${formattedTests}</td>
+        </tr>
+      `;
+    });
+
+    cont.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:15px; border-radius:12px; border:1px solid #e5e7eb; margin-bottom:20px;">
+        <div class="info-grid" style="margin:0; border:none; flex:1; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="info-box"><span>الاسم</span><strong>${name}</strong></div>
+          <div class="info-box"><span>الرمز</span><strong dir="ltr" style="color:var(--primary2);">${p.uf_code}</strong></div>
+          <div class="info-box"><span>الهاتف</span><strong dir="ltr">${phone}</strong></div>
+          <div class="info-box"><span>العمر/الجنس</span><strong>${age} سنة / ${gender}</strong></div>
+        </div>
+        <div style="text-align:center; border:2px dashed var(--primary1); padding:5px; border-radius:10px; background:#fff;">
+          <img src="${qrUrl}" style="width:90px; height:90px;">
+          <div style="font-size:10px; font-weight:bold; margin-top:3px;">امسح المعلومات 📱</div>
+        </div>
+      </div>
+      <h4 style="color:var(--primary1); border-bottom:2px solid var(--gold); padding-bottom:5px;">سجل النتائج والزيارات 🔬</h4>
+      <div style="max-height:350px; overflow-y:auto; border:1px solid #eee; border-radius:10px;">
+        <table style="width:100%; margin:0;">
+          <thead style="position:sticky; top:0; background:var(--primary1); color:#fff;">
+            <tr><th>#</th><th>التاريخ والوقت</th><th>الباركود</th><th>التحاليل والنتائج</th></tr>
+          </thead>
+          <tbody>${vHtml || '<tr><td colspan="4" style="text-align:center; padding:20px;">لا توجد زيارات مكتملة.</td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+  } catch (e) { 
+    cont.innerHTML = '<h3 style="color:red; text-align:center;">خطأ في الاتصال!</h3>'; 
+  }
+}
+
+  // 6. تشغيل الوظائف عند بدء التشغيل
+  document.addEventListener('DOMContentLoaded', () => {
+    popSelects();
+    loadAnalysts().then(fetchPatients);
+    
+    // البحث عند ضغط Enter
+    document.getElementById('uf_code').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') fetchPatients();
+    });
+  });
+</script>
+</body></html>

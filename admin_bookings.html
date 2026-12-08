@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>إدارة الحجوزات</title>
+  <style>
+    :root{
+      --p1:#0c3b5e;--p2:#1a73e8;--a:#27ae60;--g:#d4af37;--d:#e74c3c;
+      --bg:#f0f4f8;--c:#fff;--t:#1f2937;--m:#6b7280;--b:#e5e7eb;
+      --sh:0 12px 28px rgba(0,0,0,.12);--grad:linear-gradient(135deg,var(--p1),var(--p2));
+    }
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial}
+    body{margin:0;background:var(--bg);color:var(--t)}
+    header{background:var(--grad);color:#fff;padding:16px 14px;border-bottom:5px solid var(--g)}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .title{font-weight:900;font-size:18px}
+    .wrap{max-width:1200px;margin:-12px auto 24px;padding:0 12px}
+    .card{background:var(--c);border:1px solid var(--b);border-radius:18px;box-shadow:var(--sh);overflow:hidden}
+    .head{padding:12px 14px;border-bottom:1px solid var(--b);font-weight:900;color:var(--p1)}
+    .body{padding:12px 14px}
+    .grid{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px}
+    label{display:block;margin:8px 0 6px;font-size:12px;color:var(--m);font-weight:900}
+    input,select{width:100%;padding:11px;border-radius:14px;border:2px solid #e1e1e1;outline:none;background:#fff;color:var(--t);}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    .btn{border:none;cursor:pointer;font-weight:900;padding:11px 14px;border-radius:14px;color:#fff}
+    .btn.run{background:linear-gradient(135deg,var(--a),#2ecc71)}
+    .btn.gray{background:#6b7280}
+    .btn.orange{background:linear-gradient(135deg,#f39c12,#e67e22)}
+    .btn.small{padding:8px 10px;border-radius:12px;font-size:12px}
+    .muted{color:var(--m);font-size:12px}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:10px;border-bottom:1px solid var(--b);text-align:right;white-space:nowrap}
+    th{background:#f9fafb}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:900;font-size:12px;border:1px solid var(--b);background:#fff}
+    .pill.draft{border-color:#c7d2fe;background:#eef2ff; color:#3730a3}
+    .pill.finalized{border-color:#bbf7d0;background:#f0fdf4; color:#166534}
+    .pill.printed{border-color:#fde68a;background:#fffbeb; color:#854d0e}
+    .pill.cancelled{border-color:#fecaca;background:#fff1f2; color:#991b1b}
+  </style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <div class="title">إدارة حجوزات اليوم 📅</div>
+      <div class="muted">يتم عرض حجوزات اليوم الحالي فقط.</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <div class="head">فلترة سريعة</div>
+    <div class="body">
+      <div class="grid">
+        <div>
+          <label>الحالة</label>
+          <select id="status">
+            <option value="">الكل</option>
+            <option value="draft">مسودة</option>
+            <option value="finalized">مثبت</option>
+            <option value="printed">مطبوع</option>
+            <option value="cancelled">ملغي</option>
+          </select>
+        </div>
+        <div>
+          <label>حسب المحلل</label>
+          <select id="analyst"><option value="0">الكل</option></select>
+        </div>
+        <div>
+          <label>بحث (اسم/هاتف/UF)</label>
+          <input id="q" placeholder="مثال: علي أو UF123" type="text">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn run" type="button" onclick="loadRows()">بحث / تحديث</button>
+        <button class="btn gray" type="button" onclick="resetFilters()">تفريغ الفلاتر</button>
+      </div>
+      <div class="muted" id="msg" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head">النتائج</div>
+    <div class="body">
+      <div style="overflow:auto">
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الاسم</th>
+              <th>الهاتف</th>
+              <th>UF</th>
+              <th>المحلل</th>
+              <th>المجموع</th>
+              <th>الحالة</th>
+              <th>سبب الإلغاء</th>
+              <th>التاريخ والوقت</th>
+              <th>باركود</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function pill(status){
+  const st=(status||'draft').toString();
+  const map={draft:'مسودة',finalized:'مثبت',printed:'مطبوع',cancelled:'ملغي'};
+  return `<span class="pill ${st}">${map[st]||st}</span>`;
+}
+function fmt(n){ return Math.round(Number(n||0)).toLocaleString()+' د.ع'; }
+
+async function ensureAuth(){
+  const me = await fetch('../api/auth_me.php').then(r=>r.json()).catch(()=>({ok:false}));
+  if(!me.ok){ location.href='role_select.html'; return false; }
+  return true;
+}
+
+async function loadAnalysts(){
+  const r = await fetch('../api/analysts_get.php').then(x=>x.json()).catch(()=>({ok:false}));
+  const sel=document.getElementById('analyst');
+  if(r.ok && r.rows){
+    r.rows.forEach(a=>{
+      const op=document.createElement('option');
+      op.value=a.id; op.textContent=(a.name||a.username);
+      sel.appendChild(op);
+    });
+  }
+}
+
+function resetFilters(){
+  document.getElementById('status').value='';
+  document.getElementById('analyst').value='0';
+  document.getElementById('q').value='';
+  loadRows();
+}
+
+async function loadRows(){
+  document.getElementById('msg').textContent='... جاري التحميل';
+  const qs=new URLSearchParams();
+  const status=document.getElementById('status').value;
+  const analyst_id=document.getElementById('analyst').value;
+  const q=document.getElementById('q').value.trim();
+  
+  if(status) qs.set('status',status);
+  if(analyst_id && analyst_id!=='0') qs.set('analyst_id',analyst_id);
+  if(q) qs.set('q',q);
+
+  const r=await fetch('../api/admin_bookings_list.php?'+qs.toString()).then(x=>x.json()).catch(()=>({ok:false}));
+  if(!r.ok){ document.getElementById('msg').textContent='فشل التحميل'; return; }
+  
+  const tb = document.querySelector('#tbl tbody');
+  tb.innerHTML='';
+  
+  (r.rows || []).forEach(row => {
+    const tr = document.createElement('tr');
+    
+    // التعديل المطلوب: توليد الزر فقط إذا كان الحجز ملغياً
+    let reasonCell = '—';
+    if(row.status === 'cancelled') {
+        const reasonText = row.cancel_reason || 'غير محدد';
+        reasonCell = `<button class="btn small orange" onclick="alert('سبب الإلغاء: ${reasonText.replace(/'/g, "\\'")}')">عرض السبب ⚠️</button>`;
+    }
+
+    tr.innerHTML = `
+      <td>${row.id}</td>
+      <td style="font-weight:bold;">${row.full_name||'—'}</td>
+      <td dir="ltr">${row.phone||'—'}</td>
+      <td><span style="color:var(--p2); font-weight:bold;">${row.uf_code||'—'}</span></td>
+      <td>${row.analyst_name||'—'}</td>
+      <td>${fmt(row.total||0)}</td>
+      <td>${pill(row.status)}</td>
+      <td style="text-align:center;">${reasonCell}</td>
+      <td dir="ltr" style="font-size:12px;">${(row.created_at||'').toString().slice(0,16).replace('T',' ')}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis" dir="ltr">${row.barcode_text||'—'}</td>
+      <td><button class="btn small gray" onclick="openBooking(${row.id})">فتح 📂</button></td>`;
+    tb.appendChild(tr);
+  });
+  document.getElementById('msg').textContent = `عدد النتائج: ${(r.rows||[]).length}`;
+}
+
+function openBooking(id){
+  location.href = 'admin_booking_details.html?id=' + encodeURIComponent(id);
+}
+
+(async ()=>{
+  const ok = await ensureAuth();
+  if(!ok) return;
+  await loadAnalysts();
+  await loadRows();
+})();
+</script>
+</body>
+</html>

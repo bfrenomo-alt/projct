@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>اختيار الدور</title>
+  <style>
+    :root{
+      --primary1:#0c3b5e;
+      --primary2:#1a73e8;
+      --accent:#27ae60;
+      --gold:#d4af37;
+      --danger:#e74c3c;
+      --bg:#f0f4f8;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --radius:16px;
+      --shadow:0 12px 28px rgba(0,0,0,.12);
+      --grad:linear-gradient(135deg, var(--primary1), var(--primary2));
+    }
+    *{box-sizing:border-box; font-family: "Segoe UI", Tahoma, Arial;}
+    body{margin:0; background:var(--bg); color:var(--text)}
+    header{
+      background:var(--grad);
+      color:#fff; padding:26px 14px; text-align:center;
+      border-bottom:5px solid var(--gold);
+      box-shadow:0 6px 18px rgba(0,0,0,.18);
+    }
+    header h1{margin:0; font-size:26px}
+    header p{margin:6px 0 0; opacity:.95}
+
+    .wrap{max-width:900px; margin:-18px auto 30px; padding:0 12px;}
+    .panel{
+      background:var(--card); border:1px solid var(--border);
+      border-radius:22px; box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .panel-head{
+      padding:16px 18px; border-bottom:1px solid var(--border);
+      background:#fff;
+    }
+    .panel-head b{color:var(--primary1)}
+    .panel-body{padding:18px}
+
+    .role-grid{
+      display:grid; grid-template-columns:1fr 1fr; gap:14px;
+    }
+    .role-btn{
+      border:2px solid #eef2f7;
+      background:#fff; border-radius:18px; padding:22px;
+      cursor:pointer; text-align:right;
+      transition:.2s;
+      position:relative;
+      min-height:120px;
+      width: 100%;
+    }
+    .role-btn:hover{
+      border-color:var(--primary2);
+      transform: translateY(-2px);
+      box-shadow:0 10px 22px rgba(0,0,0,.08);
+    }
+    .role-btn .tag{
+      position:absolute; top:14px; left:14px;
+      font-size:12px; padding:3px 10px; border-radius:999px;
+      color:#fff;
+    }
+    .tag.admin{background:var(--accent)}
+    .tag.analyst{background:var(--primary2)}
+    .role-btn h3{margin:0 0 6px}
+    .role-btn p{margin:0; color:var(--muted); line-height:1.6}
+
+    /* زر الرجوع المعدل ليكون متناسق مع الموقع */
+    .action-btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 16px;
+      text-align: center;
+      transition: 0.3s;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-back {
+      background: var(--primary1);
+      color: #fff;
+      margin-top: 20px;
+    }
+    .btn-back:hover {
+      background: var(--primary2);
+      box-shadow: 0 4px 12px rgba(12, 59, 94, 0.3);
+    }
+    .btn-exit {
+      background: #fff;
+      color: var(--danger);
+      border: 2px solid var(--danger);
+      margin-top: 10px;
+    }
+    .btn-exit:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .hint{
+      margin-top:12px; color:var(--muted); font-size:13px;
+      border-right:4px solid var(--danger);
+      padding-right:10px;
+    }
+
+    @media(max-width:720px){
+      .role-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>مختبر نور الشمس المركزي</h1>
+    <p>نظام الحجز والتحليلات - اختر دورك للدخول</p>
+  </header>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="panel-head">
+        <b>اختر نوع الدخول</b>
+      </div>
+<div class="panel-body">
+    <div class="role-grid">
+      <button class="role-btn" onclick="go('admin')">
+        <span class="tag admin">إدارة</span>
+        <h3>دخول الإدارة</h3>
+        <p>إدارة التحاليل والأسعار والمواد والتقارير.</p>
+      </button>
+
+      <button class="role-btn" onclick="go('analyst')">
+        <span class="tag analyst">محلل</span>
+        <h3>دخول المحلل</h3>
+        <p>إدخال النتائج وطباعة التقرير النهائي.</p>
+      </button>
+    </div>
+
+ 
+   <div style="text-align: center; margin-top: 25px;">
+    <a href="system_gateway.html" 
+       style="background: #f1f5f9; color: var(--primary1); border: 1px solid var(--border); 
+              padding: 7px 20px; border-radius: 8px; text-decoration: none; 
+              font-weight: 700; font-size: 13px; display: inline-block; transition: 0.2s;">
+       ← العودة إلى بوابة النظام
+    </a>
+</div>
+</div>
+    </div>
+  </div>
+
+  <script>
+    // التوجه لصفحة اللوجن الأصلية
+    function go(role){
+      location.href = "login.html?role=" + role;
+    }
+
+    // وظيفة الخروج النهائي وإغلاق المتصفح
+    function terminateSystem() {
+      if(confirm("هل أنت متأكد من الرغبة في الخروج وإغلاق المتصفح؟")) {
+        window.open('', '_self', ''); 
+        window.close();
+        // احتياطاً إذا المتصفح منع الإغلاق
+        setTimeout(() => { location.href = "about:blank"; }, 400);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مختبر نور الشمس المركزي - نظام الحجز المطور</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary-gradient: linear-gradient(135deg, #0c3b5e 0%, #1a73e8 100%);
+      --secondary-color: #1a73e8;
+      --accent-color: #27ae60;
+      --accent-gradient: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+      --light-bg: #f0f4f8;
+      --gold: #d4af37;
+      --danger: #e74c3c;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--light-bg); color: #333; line-height: 1.6; }
+    header {
+      background: var(--primary-gradient);
+      color: white;
+      padding: 2.5rem 1rem;
+      text-align: center;
+      border-bottom: 5px solid var(--gold);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    header h1 { font-size: 2.5rem; margin-bottom: 0.5rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+    header p { font-size: 1rem; }
+    .container { max-width: 1000px; margin: -30px auto 3rem; padding: 0 1rem; }
+    .booking-card { background: white; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.15); overflow: hidden; }
+    .card-header { background: #fff; color: #0c3b5e; padding: 1.5rem; text-align: center; border-bottom: 2px solid #eee; }
+    .card-header h3 { color: #0c3b5e; font-size: 1.5rem; }
+    .form-body { padding: 2.5rem; }
+    .section-title { border-right: 5px solid var(--secondary-color); padding-right: 15px; margin: 2rem 0 1.5rem; color: #0c3b5e; font-size: 1.5rem; }
+    .inputs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    input[type="text"], input[type="date"], input[type="number"], input[type="time"], select, input[type="tel"] {
+      width: 100%; padding: 0.9rem; border: 2px solid #e1e1e1; border-radius: 10px; font-size: 1rem; transition: 0.3s; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--secondary-color); box-shadow: 0 0 8px rgba(26,115,232,0.2); }
+    .tests-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .test-item { display: flex; flex-direction: column; background: #fff; border: 2px solid #f0f0f0; padding: 1.2rem; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; }
+    .test-item:hover { border-color: var(--secondary-color); transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+    .test-item-header { display: flex; align-items: center; margin-bottom: 5px; }
+    .test-item input { width: 22px; height: 22px; margin-left: 15px; cursor: pointer; accent-color: var(--secondary-color); }
+    .test-info strong { color: #2c3e50; font-size: 1.1rem; }
+    .test-info small { color: var(--secondary-color); font-weight: bold; font-size: 0.95rem; margin-right: auto; }
+    .test-item p { font-size: 0.90rem; color: #666; margin-right: 37px; }
+    .radio-options { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .option-item { flex: 1; min-width: 250px; border: 2px solid #eee; padding: 1.5rem; border-radius: 12px; cursor: pointer; transition: 0.3s; display: flex; align-items: flex-start; }
+    .option-item:hover { border-color: var(--secondary-color); }
+    .option-item input { margin-left: 10px; margin-top: 5px; transform: scale(1.3); }
+    .option-item p { font-size: 0.9rem; color: #666; margin-top: 5px; }
+    .summary-box { background: #1a2a3a; color: white; padding: 2rem; border-radius: 15px; margin-top: 2.5rem; position: relative; }
+    .summary-box::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 5px; background: var(--gold); }
+    .summary-row { display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 1.1rem; }
+    .total-amount { font-size: 2rem; color: #2ecc71; font-weight: bold; border-top: 1px solid #444; padding-top: 15px; margin-top: 15px; }
+    .btn-submit { background: var(--accent-gradient); color: white; width: 100%; border: none; padding: 1.3rem; font-size: 1.4rem; font-weight: bold; border-radius: 12px; cursor: pointer; margin-top: 2rem; transition: 0.4s; }
+    .btn-submit:hover { transform: translateY(-3px); filter: brightness(1.1); }
+    .files-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
+    .file-upload-box { border: 2px dashed var(--secondary-color); padding: 1rem; border-radius: 10px; text-align: center; background-color: #f9f9f9; }
+    .file-upload-box label { display: block; cursor: pointer; }
+    .file-upload-box input[type="file"] { display: none; }
+    .file-upload-box i { font-size: 2rem; color: #4d4949; margin-bottom: 10px; }
+    .file-name { font-size: 0.8rem; color: var(--secondary-color); margin-top: 5px; display: block; font-weight: bold; }
+    .file-date-grid { display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-top:10px; }
+    .section-title-sub { font-size: 1.2rem; border-right: 4px solid var(--danger); padding-right: 7px; margin: 1.5rem 0 1rem; }
+    .section-title-number { font-size: 1.1rem; margin: 1.5rem 0 1rem; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+    .soft-note { margin: 8px 0 16px; color:#506070; font-size:.95rem; }
+    .badge-note { display:inline-block; background:#eef5ff; color:#0c3b5e; border:1px solid #d3e5ff; padding:.45rem .8rem; border-radius:999px; font-size:.9rem; margin-top:8px; }
+    
+    /* ستايلات نافذة التذكرة والطباعة */
+    .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 1000; }
+    .modal-content { background: #fff; padding: 2rem; border-radius: 15px; text-align: center; max-width: 400px; width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .ticket { border: 2px dashed #0c3b5e; padding: 1.5rem; margin: 1.5rem 0; border-radius: 10px; background: #f9fbfd; }
+    .ticket h3 { color: #0c3b5e; margin-bottom: 15px; }
+    .ticket p { margin: 8px 0; font-size: 1.1rem; }
+    .ticket img { margin: 15px auto; display: block; width: 150px; border: 5px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    @media print {
+      body * { visibility: hidden; }
+      .modal { position: absolute; left: 0; top: 0; margin: 0; padding: 0; background: transparent; display: flex !important; }
+      .modal-content, .modal-content * { visibility: visible; }
+      .modal-content { position: absolute; left: 0; top: 0; width: 100%; max-width: 100%; box-shadow: none; padding: 0; border-radius: 0; }
+      .no-print { display: none !important; }
+    }
+    @media (max-width: 600px) { .total-amount { font-size: 1.6rem; } header h1 { font-size: 1.8rem; } .form-body { padding: 1.5rem; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1><i class="fas fa-microscope"></i> مختبر نور الشمس المركزي</h1>
+  <p>دقة متناهية.. نتائج موثوقة.. رعاية متميزة</p>
+</header>
+<div class="container">
+  <div class="booking-card">
+    <div class="card-header"><h3><i class="far fa-calendar-check"></i> استمارة الحجز الإلكتروني</h3></div>
+    <form id="labForm" class="form-body">
+      <h4 class="section-title">١. معلومات المريض</h4>
+      <div class="inputs-grid">
+        <input id="firstName" type="text" placeholder="اسم المريض" required>
+        <input id="fatherName" type="text" placeholder="اسم الاب" required>
+        <input id="grandName" type="text" placeholder="اسم الجد" required>
+        <input id="lastName" type="text" placeholder="اللقب" required>
+      </div>
+      <div class="inputs-grid">
+        <select id="birthday" required title="اختر يوم الميلاد"><option value="" selected disabled>اليوم</option></select>
+        <select id="birthmonth" required title="اختر شهر الميلاد"><option value="" selected disabled>الشهر</option></select>
+        <select id="birthyear" required title="اختر سنة الميلاد"><option value="" selected disabled>سنة الميلاد</option></select>
+      </div>
+      <div id="ageResult" style="margin-top:10px;font-weight:bold;color:#1a73e8;font-size:1.2rem;margin-bottom:10px;"></div>
+      <h4 class="section-title-sub">جنس المريض</h4>
+      <div class="radio-options">
+        <label class="option-item"><input type="radio" name="gender" value="male" checked required><div><span>ذكر</span></div></label>
+        <label class="option-item"><input type="radio" name="gender" value="female"><div><span>أنثى</span></div></label>
+      </div>
+      <h4 class="section-title-number">ملاحظة: يجب أن يكون الرقم مفعّل عليه واتساب أو فايبر</h4>
+      <div class="inputs-grid">
+        <input id="number" type="tel" placeholder="رقم الهاتف (07XXXXXXXX)" required 
+               pattern="07[0-9]{9}" title="يجب أن يبدأ بـ 07 ويتكون من 11 رقم" 
+               inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+      </div>
+
+      <h4 class="section-title">٢. الفحوصات المطلوبة</h4>
+      <div class="tests-grid" id="testsGrid"><div style="grid-column:1/-1;color:#666;padding:10px">جاري تحميل الفحوصات...</div></div>
+
+      <h4 class="section-title">٣. مكان إجراء الفحص</h4>
+      <div class="radio-options">
+        <label class="option-item">
+          <input type="radio" id="lab" name="location" value="inside" checked>
+          <div><span>داخل المختبر</span><p>الحضور إلى المختبر</p></div>
+        </label>
+        <label class="option-item">
+          <input type="radio" id="home" name="location" value="outside">
+          <div><span>تحليل منزلي / خارج العيادة</span><p>سيتم احتساب سعر السحب الخارجي حسب الإعدادات</p></div>
+        </label>
+      </div>
+
+      <h4 class="section-title">٤. مراجع سابق؟ (صور المراجع القديم)</h4>
+      <p style="margin-bottom:1rem;color:#666;">ارفع حتى 10 صور من التحاليل/التقارير السابقة، ولكل صورة أدخل تاريخها بشكل مستقل.</p>
+      <div class="badge-note" id="historyBadge" style="display:none"></div>
+      <div class="files-grid" id="prevDocsGrid"></div>
+
+      <div class="summary-box">
+        <div class="summary-row"><span>مجموع الفحوصات:</span><span id="subtotal">0 د.ع</span></div>
+        <div class="summary-row" id="homeServiceRow" style="display:none; color: #f1c40f;"><span><i class="fas fa-home"></i> سحب خارج العيادة:</span><span id="homeServiceVal">0 د.ع</span></div>
+        <div class="summary-row" id="imagesDiscountRow" style="display:none; color: #2ecc71;"><span><i class="fas fa-images"></i> خصم الصور:</span><span id="imagesDiscountVal">0 د.ع</span></div>
+        <div class="summary-row total-amount"><span>المبلغ النهائي:</span><span id="finalTotal">0 د.ع</span></div>
+      </div>
+
+      <h4 class="section-title">٥. موعد الحضور</h4>
+      <div class="inputs-grid">
+        <!-- قائمة المحللين الوحيدة (سواء داخلي أو خارجي) -->
+        <div>
+          <label for="analystSelect" class="sr-only">اختر المحلل</label>
+          <select id="analystSelect" required title="اختر المحلل" aria-label="اختر المحلل">
+            <option value="" selected disabled>اختر المحلل</option>
+          </select>
+        </div>
+
+        <label for="visitDay" class="sr-only">اختر اليوم</label>
+        <select id="visitDay" required title="اختر اليوم" aria-label="اختر اليوم"><option value="" selected disabled>اختر اليوم</option></select>
+
+        <label for="timeSelect" class="sr-only">اختر الوقت</label>
+        <select id="timeSelect" required disabled title="اختر الوقت" aria-label="اختر الوقت"><option value="" selected disabled>اختر الوقت</option></select>
+      </div>
+
+      <div id="slotHint" class="soft-note"></div>
+      <button type="submit" class="btn-submit">تأكيد الحجز</button>
+    </form>
+  </div>
+</div>
+
+<div id="ticketModal" class="modal" onclick="closeTicket()">
+  <div class="modal-content print-area" onclick="event.stopPropagation()">
+    <h2 style="color: #27ae60;"><i class="fas fa-check-circle"></i> تم الحجز بنجاح!</h2>
+    <div class="ticket">
+       <h3>مختبر نور الشمس المركزي</h3>
+       <p><strong>اسم المريض:</strong> <span id="t_name"></span></p>
+       <p><strong>رمز المريض (UF):</strong> <span id="t_uf" style="color: var(--danger); font-weight: bold;"></span></p>
+       <p><strong>اسم المحلل:</strong> <span id="t_analyst" style="color: var(--primary1);"></span></p>
+       <p><strong>تاريخ الموعد:</strong> <span id="t_date"></span></p>
+       <img id="t_qr" src="" alt="QR Code" style="margin: 15px auto; display: block; width: 150px;">
+       <p style="font-size: 13px; color: #666;">امسح الباركود لعرض تفاصيل وحالة الفحص</p>
+    </div>
+    <p style="font-size: 12px; color: #aaa; cursor: pointer;" class="no-print" onclick="closeTicket()">اضغط هنا لإغلاق النافذة</p>
+  </div>
+</div>
+<script>
+const API = '../api';
+let analystsInside = [];
+let analystsOutside = [];
+let settings = { outside_fee: 15000, photo_discount_start: 2, photo_discount_max_percent: 100 };
+const ALL_TIMES = buildTimes15();
+
+function buildTimes15() {
+  const times = [];
+  for (let h = 9; h <= 21; h++) {
+    for (let m = 0; m < 60; m += 15) {
+      if (h === 21 && m > 0) break;
+      times.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+    }
+  }
+  return times;
+}
+
+function to12h(time24) {
+  const [hhStr, mm] = time24.split(':');
+  let hh = Number(hhStr);
+  const isPM = hh >= 12;
+  let h12 = hh % 12;
+  if (h12 === 0) h12 = 12;
+  return `${h12}:${mm} ${isPM ? 'مساءً' : 'صباحاً'}`;
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"]/g, c => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;'
+  }[c]));
+}
+
+function photosDiscountPercent(count) {
+  const startAt = Number(settings.photo_discount_start || 2);
+  const maxPct  = Number(settings.photo_discount_max_percent || 100);
+  if (count <= startAt) return 0;
+  const steps = [25, 40, 60, 75, 85, 95, 100, 100, 100, 100];
+  const extra = count - startAt;
+  const pct = steps[Math.min(extra - 1, steps.length - 1)] || 0;
+  return Math.min(pct, maxPct);
+}
+
+function buildPrevDocsBoxes() {
+  const grid = document.getElementById('prevDocsGrid');
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  let html = '';
+
+  for (let i = 1; i <= 10; i++) {
+    const hidden = i === 1 ? '' : 'style="display:none"';
+
+    let dayOpts = '<option value="" selected disabled>اليوم</option>';
+    for (let d = 1; d <= 31; d++) dayOpts += `<option value="${d}">${d}</option>`;
+
+    let monthOpts = '<option value="" selected disabled>الشهر</option>';
+    for (let m = 1; m <= 12; m++) monthOpts += `<option value="${m}">${m}</option>`;
+
+    let yearOpts = '<option value="" selected disabled>السنة</option>';
+    for (let y = currentYear; y >= 1980; y--) yearOpts += `<option value="${y}">${y}</option>`;
+
+    html += `
+      <div class="file-upload-box" id="prevBox${i}" ${hidden}>
+        <label for="prev_file${i}">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <p>صورة رقم ${i}</p>
+          <span id="prev-file-name${i}" class="file-name"></span>
+        </label>
+        <input id="prev_file${i}" type="file" accept="image/*">
+        <div class="file-date-grid">
+          <select id="doc_day_${i}" title="يوم الصورة">${dayOpts}</select>
+          <select id="doc_month_${i}" title="شهر الصورة">${monthOpts}</select>
+          <select id="doc_year_${i}" title="سنة الصورة">${yearOpts}</select>
+        </div>
+      </div>
+    `;
+  }
+
+  grid.innerHTML = html;
+
+  for (let i = 1; i <= 10; i++) {
+    const inp = document.getElementById(`prev_file${i}`);
+    inp.addEventListener('change', () => {
+      displayFileName(inp, `prev-file-name${i}`);
+      revealNextPrevBox(i);
+      updateTotal();
+    });
+  }
+}
+
+async function loadSettings() {
+  try {
+    const res = await fetch(`${API}/settings_public_get.php`, { cache: 'no-store' });
+    const data = await res.json();
+    if (data.ok && data.settings) {
+      settings = data.settings;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function loadTests() {
+  const grid = document.getElementById('testsGrid');
+
+  try {
+    const res = await fetch(`${API}/tests_get.php`, { cache: 'no-store' });
+    const data = await res.json();
+
+    if (!data.ok || !Array.isArray(data.tests)) {
+      throw new Error('bad tests response');
+    }
+
+    if (!data.tests.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;color:#b00;padding:10px">لا توجد فحوصات مفعلة حالياً.</div>';
+      return;
+    }
+
+    grid.innerHTML = '';
+
+    data.tests.forEach(t => {
+      const price = Number(t.final_price || t.price || 0);
+      const label = document.createElement('label');
+      label.className = 'test-item';
+      label.innerHTML = `
+        <div class="test-item-header">
+          <input type="checkbox" name="medical_test" value="${t.id}" data-price="${price}">
+          <div class="test-info">
+            <strong>${escapeHtml(t.name)}</strong>
+            <small>${price.toLocaleString('en-US')} د.ع</small>
+          </div>
+        </div>
+        <p>${escapeHtml(t.description || '—')}</p>
+      `;
+      label.querySelector('input').addEventListener('change', updateTotal);
+      grid.appendChild(label);
+    });
+
+  } catch (e) {
+    console.error(e);
+    grid.innerHTML = '<div style="grid-column:1/-1;color:#b00;padding:10px">تعذر تحميل الفحوصات حالياً.</div>';
+  }
+}
+
+async function loadAnalysts() {
+  try {
+    const res = await fetch(`${API}/analysts_get.php`, { cache: 'no-store' });
+    const data = await res.json();
+
+    if (data.ok && Array.isArray(data.rows)) {
+      const activeRows = data.rows.filter(a =>
+        Number(a.is_on_leave) !== 1 &&
+        Number(a.is_active) === 1
+      );
+
+      // داخلي فقط
+      analystsInside = activeRows.filter(a => Number(a.can_visit_outside) !== 1);
+
+      // خارجي فقط
+      analystsOutside = activeRows.filter(a => Number(a.can_visit_outside) === 1);
+    } else {
+      analystsInside = [];
+      analystsOutside = [];
+    }
+
+    updateAnalystSelect('inside');
+
+  } catch (e) {
+    console.error(e);
+    analystsInside = [];
+    analystsOutside = [];
+    document.getElementById('slotHint').textContent = 'تعذر تحميل قائمة المحللين حالياً.';
+  }
+}
+
+function updateAnalystSelect(type) {
+  const analystSelect = document.getElementById('analystSelect');
+  analystSelect.innerHTML = '<option value="" selected disabled>اختر المحلل</option>';
+
+  const list = type === 'outside' ? analystsOutside : analystsInside;
+
+  if (!list.length) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.disabled = true;
+    opt.textContent = type === 'outside'
+      ? 'لا يوجد محللون خارجيون متاحون'
+      : 'لا يوجد محللون داخليون متاحون';
+    analystSelect.appendChild(opt);
+    return;
+  }
+
+  list.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = String(a.id);
+    opt.textContent = a.name;
+    analystSelect.appendChild(opt);
+  });
+}
+
+async function updateTimeOptions() {
+  const analystId = document.getElementById('analystSelect').value;
+  const visitDate = document.getElementById('visitDay').value;
+  const timeSelect = document.getElementById('timeSelect');
+  const hint = document.getElementById('slotHint');
+
+  if (!analystId || !visitDate) {
+    timeSelect.disabled = true;
+    timeSelect.innerHTML = '<option value="" selected disabled>اختر الوقت</option>';
+    hint.textContent = 'اختر المحلل واليوم أولاً.';
+    return;
+  }
+
+  timeSelect.disabled = true;
+  timeSelect.innerHTML = '<option value="" selected disabled>جاري تحميل الأوقات...</option>';
+  hint.textContent = 'جاري التحقق من المواعيد المتاحة...';
+
+  try {
+    const res = await fetch(`${API}/get_booked_slots.php?analyst_id=${encodeURIComponent(analystId)}&date=${encodeURIComponent(visitDate)}`, {
+      cache: 'no-store'
+    });
+    const data = await res.json();
+
+    if (!data.ok) throw new Error(data.msg || 'فشل في جلب البيانات');
+
+    const bookedSlots = Array.isArray(data.booked) ? data.booked : [];
+
+    timeSelect.disabled = false;
+    timeSelect.innerHTML = '<option value="" selected disabled>اختر الوقت</option>';
+
+    ALL_TIMES.forEach(time24 => {
+      if (bookedSlots.includes(time24)) return;
+      const opt = document.createElement('option');
+      opt.value = time24;
+      opt.textContent = to12h(time24);
+      timeSelect.appendChild(opt);
+    });
+
+    if (timeSelect.options.length === 1) {
+      timeSelect.innerHTML = '<option value="" selected disabled>لا توجد أوقات متاحة</option>';
+      hint.textContent = 'جميع الأوقات محجوزة لهذا اليوم. اختر يوماً آخر.';
+    } else {
+      hint.textContent = 'اختر الوقت المناسب.';
+    }
+
+  } catch (e) {
+    console.error('فشل في جلب الأوقات المحجوزة:', e);
+
+    timeSelect.disabled = false;
+    timeSelect.innerHTML = '<option value="" selected disabled>اختر الوقت</option>';
+
+    ALL_TIMES.forEach(time24 => {
+      const opt = document.createElement('option');
+      opt.value = time24;
+      opt.textContent = to12h(time24);
+      timeSelect.appendChild(opt);
+    });
+
+    hint.textContent = 'تعذر التحقق من الحجوزات، يرجى التأكد من اختيارك.';
+  }
+}
+
+function displayFileName(input, spanId) {
+  const fileName = input.files && input.files[0] ? input.files[0].name : '';
+  const el = document.getElementById(spanId);
+  if (el) el.innerText = fileName;
+}
+
+function revealNextPrevBox(i) {
+  const cur = document.getElementById('prev_file' + i);
+  if (!cur || !cur.files || !cur.files.length) return;
+
+  const next = document.getElementById('prevBox' + (i + 1));
+  if (next) next.style.display = 'block';
+}
+
+function countPrevFiles() {
+  let c = 0;
+  for (let i = 1; i <= 10; i++) {
+    const inp = document.getElementById('prev_file' + i);
+    if (inp && inp.files && inp.files.length) c++;
+  }
+  return c;
+}
+
+function updateLocationUI() {
+  const isOutside = document.querySelector('input[name="location"]:checked')?.value === 'outside';
+
+  if (isOutside) {
+    updateAnalystSelect('outside');
+  } else {
+    updateAnalystSelect('inside');
+  }
+
+  document.getElementById('analystSelect').value = '';
+  document.getElementById('visitDay').value = '';
+  document.getElementById('timeSelect').innerHTML = '<option value="" selected disabled>اختر الوقت</option>';
+  document.getElementById('timeSelect').disabled = true;
+  document.getElementById('slotHint').textContent = '';
+
+  updateTotal();
+}
+
+function updateTotal() {
+  const checkboxes = document.querySelectorAll('input[name="medical_test"]:checked');
+  let subtotal = 0;
+
+  checkboxes.forEach(cb => {
+    subtotal += Number(cb.dataset.price || 0);
+  });
+
+  const isOutside = document.querySelector('input[name="location"]:checked')?.value === 'outside';
+  const outsideFee = isOutside ? Number(settings.outside_fee || 0) : 0;
+
+  const homeRow = document.getElementById('homeServiceRow');
+  if (isOutside && outsideFee > 0) {
+    homeRow.style.display = 'flex';
+    document.getElementById('homeServiceVal').innerText = outsideFee.toLocaleString() + ' د.ع';
+  } else {
+    homeRow.style.display = 'none';
+    document.getElementById('homeServiceVal').innerText = '0 د.ع';
+  }
+
+  const imagesCount = countPrevFiles();
+  const discountPercent = photosDiscountPercent(imagesCount);
+
+  const totalBeforeDiscount = subtotal + outsideFee;
+  const discountAmount = Math.round(totalBeforeDiscount * (discountPercent / 100));
+  const finalTotal = Math.max(0, totalBeforeDiscount - discountAmount);
+
+  const discountRow = document.getElementById('imagesDiscountRow');
+  if (discountPercent > 0) {
+    discountRow.style.display = 'flex';
+    document.getElementById('imagesDiscountVal').innerText =
+      `-${discountAmount.toLocaleString()} د.ع (${discountPercent}%)`;
+  } else {
+    discountRow.style.display = 'none';
+    document.getElementById('imagesDiscountVal').innerText = '0 د.ع';
+  }
+
+  document.getElementById('subtotal').innerText = subtotal.toLocaleString() + ' د.ع';
+  document.getElementById('finalTotal').innerText = finalTotal.toLocaleString() + ' د.ع';
+}
+
+function calcAge() {
+  const y = document.getElementById('birthyear').value;
+  const m = document.getElementById('birthmonth').value;
+  const d = document.getElementById('birthday').value;
+
+  if (!y || !m || !d) return;
+
+  const t = new Date();
+  let age = t.getFullYear() - Number(y);
+
+  if (
+    (t.getMonth() + 1) < Number(m) ||
+    ((t.getMonth() + 1) === Number(m) && t.getDate() < Number(d))
+  ) {
+    age--;
+  }
+
+  document.getElementById('ageResult').innerText = `عمر المريض: ${age} سنة`;
+}
+
+function populateBasicSelects() {
+  const bdaySel = document.getElementById('birthday');
+  const bmonthSel = document.getElementById('birthmonth');
+  const byearSel = document.getElementById('birthyear');
+  const visitDay = document.getElementById('visitDay');
+
+  bdaySel.innerHTML = '<option value="" selected disabled>اليوم</option>';
+  bmonthSel.innerHTML = '<option value="" selected disabled>الشهر</option>';
+  byearSel.innerHTML = '<option value="" selected disabled>سنة الميلاد</option>';
+  visitDay.innerHTML = '<option value="" selected disabled>اختر اليوم</option>';
+
+  for (let d = 1; d <= 31; d++) {
+    bdaySel.insertAdjacentHTML('beforeend', `<option value="${d}">${d}</option>`);
+  }
+
+  for (let m = 1; m <= 12; m++) {
+    bmonthSel.insertAdjacentHTML('beforeend', `<option value="${m}">${m}</option>`);
+  }
+
+  for (let y = new Date().getFullYear(); y >= 1900; y--) {
+    byearSel.insertAdjacentHTML('beforeend', `<option value="${y}">${y}</option>`);
+  }
+
+  const today = new Date();
+  for (let i = 0; i < 31; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+
+    const value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const label = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+
+    visitDay.insertAdjacentHTML('beforeend', `<option value="${value}">${label}</option>`);
+  }
+}
+
+function buildPrevDocsFormData(bookingId) {
+  const fd = new FormData();
+  fd.append('booking_id', String(bookingId));
+
+  for (let i = 1; i <= 10; i++) {
+    const inp = document.getElementById('prev_file' + i);
+    if (inp && inp.files && inp.files[0]) {
+      fd.append('prev_file' + i, inp.files[0]);
+      fd.append('doc_day_' + i, document.getElementById('doc_day_' + i).value || '');
+      fd.append('doc_month_' + i, document.getElementById('doc_month_' + i).value || '');
+      fd.append('doc_year_' + i, document.getElementById('doc_year_' + i).value || '');
+    }
+  }
+
+  return fd;
+}
+
+async function probeHistory(fullName, phone) {
+  if (!fullName || !phone) return;
+
+  try {
+    const res = await fetch(`${API}/patients_db_list.php?name=${encodeURIComponent(fullName)}&phone=${encodeURIComponent(phone)}`, {
+      cache: 'no-store'
+    });
+    const data = await res.json();
+    const rows = Array.isArray(data.rows) ? data.rows : [];
+
+    const count = rows.filter(r =>
+      (r.full_name || '') === fullName || (r.phone || '') === phone
+    ).length;
+
+    const badge = document.getElementById('historyBadge');
+    if (count > 0) {
+      badge.style.display = 'inline-block';
+      badge.textContent = `لديه سجل سابق / عدد المراجعات السابقة التقريبي: ${count}`;
+    } else {
+      badge.style.display = 'none';
+      badge.textContent = '';
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function closeTicket() {
+  document.getElementById('ticketModal').style.display = 'none';
+  document.getElementById('labForm').reset();
+  document.getElementById('ageResult').textContent = '';
+  document.getElementById('timeSelect').innerHTML = '<option value="" selected disabled>اختر الوقت</option>';
+  document.getElementById('timeSelect').disabled = true;
+  document.getElementById('slotHint').textContent = '';
+  document.getElementById('historyBadge').style.display = 'none';
+  document.getElementById('historyBadge').textContent = '';
+
+  buildPrevDocsBoxes();
+  populateBasicSelects();
+  updateAnalystSelect('inside');
+  updateLocationUI();
+  updateTotal();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  buildPrevDocsBoxes();
+  populateBasicSelects();
+
+  await loadSettings();
+  await Promise.all([loadTests(), loadAnalysts()]);
+
+  ['birthday', 'birthmonth', 'birthyear'].forEach(id => {
+    document.getElementById(id).addEventListener('change', calcAge);
+  });
+
+  document.getElementById('analystSelect').addEventListener('change', updateTimeOptions);
+  document.getElementById('visitDay').addEventListener('change', updateTimeOptions);
+
+  document.querySelectorAll('input[name="location"]').forEach(el => {
+    el.addEventListener('change', updateLocationUI);
+  });
+
+  ['firstName','fatherName','grandName','lastName','number'].forEach(id => {
+    document.getElementById(id).addEventListener('blur', () => {
+      const firstName = document.getElementById('firstName').value.trim();
+      const fatherName = document.getElementById('fatherName').value.trim();
+      const grandName = document.getElementById('grandName').value.trim();
+      const lastName = document.getElementById('lastName').value.trim();
+      const phone = document.getElementById('number').value.trim();
+
+      const fullName = [firstName, fatherName, grandName, lastName].filter(Boolean).join(' ');
+      probeHistory(fullName, phone);
+    });
+  });
+
+  updateLocationUI();
+  updateTotal();
+});
+
+document.getElementById('labForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const checkedTests = [...document.querySelectorAll('input[name="medical_test"]:checked')];
+  if (checkedTests.length === 0) {
+    return alert('عذراً، اختر فحص واحد على الأقل.');
+  }
+
+  const firstName = document.getElementById('firstName').value.trim();
+  const fatherName = document.getElementById('fatherName').value.trim();
+  const grandName = document.getElementById('grandName').value.trim();
+  const lastName = document.getElementById('lastName').value.trim();
+  const phone = document.getElementById('number').value.trim();
+
+  if (!/^07\d{9}$/.test(phone)) {
+    return alert('رقم الهاتف غير صحيح. يجب أن يبدأ بـ 07 ويتكون من 11 رقم.');
+  }
+
+  const y = document.getElementById('birthyear').value;
+  const m = document.getElementById('birthmonth').value;
+  const d = document.getElementById('birthday').value;
+  const gender = document.querySelector('input[name="gender"]:checked')?.value || 'male';
+  const drawPlace = document.querySelector('input[name="location"]:checked')?.value || 'inside';
+
+  const analystId = parseInt(document.getElementById('analystSelect').value, 10);
+  if (!analystId) {
+    return alert('اختر المحلل.');
+  }
+
+  const visitDate = document.getElementById('visitDay').value;
+  const visitTime = document.getElementById('timeSelect').value;
+
+  if (!firstName || !fatherName || !grandName || !lastName || !phone || !y || !m || !d || !visitDate || !visitTime) {
+    return alert('رجاءً أكمل جميع الحقول المطلوبة.');
+  }
+
+  for (let i = 1; i <= 10; i++) {
+    const inp = document.getElementById('prev_file' + i);
+    if (inp && inp.files && inp.files[0]) {
+      const dd = document.getElementById('doc_day_' + i).value;
+      const mm = document.getElementById('doc_month_' + i).value;
+      const yy = document.getElementById('doc_year_' + i).value;
+
+      if (!dd || !mm || !yy) {
+        return alert(`أدخل تاريخ الصورة رقم ${i}.`);
+      }
+    }
+  }
+
+  const fullName = [firstName, fatherName, grandName, lastName].join(' ');
+  const birthDate = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+
+  const payload = {
+    full_name: fullName,
+    phone: phone,
+    birth_date: birthDate,
+    gender: gender,
+    analyst_id: drawPlace === 'inside' ? analystId : 0,
+    analyst_outside_id: drawPlace === 'outside' ? analystId : 0,
+    visit_date: visitDate,
+    visit_time: visitTime,
+    draw_place: drawPlace,
+    test_ids: checkedTests.map(cb => Number(cb.value)).filter(Boolean)
+  };
+
+  const btn = this.querySelector('.btn-submit');
+  const oldText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'جاري حفظ الحجز...';
+
+  try {
+    const res = await fetch(`${API}/booking_create.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok || !data.ok) {
+      throw new Error(data.msg || data.message || `HTTP ${res.status}`);
+    }
+
+    const prevCount = countPrevFiles();
+    if (prevCount > 0) {
+      await fetch(`${API}/booking_prev_docs_upload.php`, {
+        method: 'POST',
+        body: buildPrevDocsFormData(data.booking_id)
+      });
+    }
+
+    const analystSelect = document.getElementById('analystSelect');
+    const analystName = analystSelect.options[analystSelect.selectedIndex]?.text || '';
+
+    document.getElementById('t_name').textContent = fullName;
+    document.getElementById('t_uf').textContent = data.uf_code;
+    document.getElementById('t_analyst').textContent = analystName;
+    document.getElementById('t_date').textContent = `${visitDate} - ${to12h(visitTime)}`;
+
+    const baseUrl = window.location.href.split('index.html')[0];
+    const scanUrl = `${baseUrl}report_print.html?uf=${encodeURIComponent(data.uf_code)}`;
+    document.getElementById('t_qr').src =
+      `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(scanUrl)}`;
+
+    document.getElementById('ticketModal').style.display = 'flex';
+
+  } catch (err) {
+    console.error(err);
+    alert('فشل حفظ الحجز: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldText;
+  }
+});
+</script>
+</body>
+</html>

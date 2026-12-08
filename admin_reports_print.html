@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <title>طباعة التقرير</title>
+  <style>
+    /* إعدادات الطباعة والورق A4 */
+    @page { size: A4; margin: 15mm; }
+    
+    :root {
+      --p1: #0c3b5e; --p2: #1a73e8; --m: #4b5563; --b: #e5e7eb;
+    }
+    
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: #fff; color: #111; font-size: 14px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    
+    /* الحاوية الرئيسية */
+    .print-container { max-width: 100%; margin: 0 auto; }
+    
+    /* الترويسة */
+    .header { text-align: center; border-bottom: 3px solid var(--p1); padding-bottom: 15px; margin-bottom: 20px; }
+    .header h1 { margin: 0; color: var(--p1); font-size: 24px; font-weight: 900; }
+    .header h2 { margin: 5px 0 15px 0; color: var(--m); font-size: 16px; font-weight: normal; }
+    
+    /* معلومات الفرز */
+    .filter-info { display: flex; justify-content: space-between; flex-wrap: wrap; background: #f8fafc; border: 1px solid var(--b); border-radius: 10px; padding: 12px 20px; margin-bottom: 20px; font-weight: bold; font-size: 13px; color: var(--p1); }
+    .filter-info div { display: flex; gap: 5px; }
+    .filter-info span { color: var(--p2); }
+
+    /* الإحصائيات */
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+    .sum-box { border: 2px solid var(--p1); border-radius: 10px; padding: 12px; text-align: center; }
+    .sum-box .k { font-size: 12px; color: var(--m); font-weight: bold; margin-bottom: 5px; }
+    .sum-box .v { font-size: 18px; color: var(--p1); font-weight: 900; }
+
+    /* الجدول */
+    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    th, td { border: 1px solid var(--b); padding: 10px; text-align: right; }
+    th { background: var(--p1); color: #fff; font-size: 13px; font-weight: bold; }
+    td { font-size: 13px; font-weight: 600; color: #333; }
+    
+    tbody tr:nth-child(even) { background: #f9fafb; }
+    .status-text { font-size: 12px; font-weight: bold; }
+
+    /* التذييل */
+    .footer { text-align: center; font-size: 12px; color: var(--m); border-top: 1px dashed var(--b); padding-top: 10px; margin-top: 30px; }
+    
+    /* الأزرار العلوية (تختفي عند الطباعة) */
+    .no-print { text-align: center; margin-bottom: 20px; display: flex; justify-content: center; gap: 15px; }
+    .btn-print { background: var(--p2); color: #fff; border: none; padding: 10px 20px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+    .btn-print:hover { background: #1557b0; }
+    .btn-back { background: var(--m); color: #fff; border: none; padding: 10px 20px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+    .btn-back:hover { background: #374151; }
+    
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+
+<div class="print-container">
+  
+  <div class="no-print">
+    <button class="btn-print" onclick="window.print()">🖨️ طباعة الآن</button>
+    <button class="btn-back" onclick="goBack()">🔙 رجوع للتقارير</button>
+  </div>
+
+  <div class="header">
+    <h1>النظام الشامل لإدارة المختبرات</h1>
+    <h2>التقرير المالي وإحصائيات الحجوزات</h2>
+  </div>
+
+  <div class="filter-info">
+    <div>التاريخ: <span id="info_date">جاري التحميل...</span></div>
+    <div>المحلل: <span id="info_analyst">الكل</span></div>
+    <div>الحالة: <span id="info_status">الكل</span></div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="sum-box"><div class="k">الدخل الإجمالي</div><div class="v" id="s_income">0 د.ع</div></div>
+    <div class="sum-box"><div class="k">عدد الحجوزات</div><div class="v" id="s_count">0</div></div>
+    <div class="sum-box"><div class="k">النتائج المثبتة</div><div class="v" id="s_finalized">0</div></div>
+    <div class="sum-box"><div class="k">المطبوعات</div><div class="v" id="s_printed">0</div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 5%;">#</th>
+        <th style="width: 20%;">اسم المريض</th>
+        <th style="width: 15%;">رقم الهاتف</th> <th style="width: 15%;">المحلل</th>
+        <th style="width: 10%;">المبلغ</th>
+        <th style="width: 10%;">الحالة</th>
+        <th style="width: 25%;">تاريخ ووقت الحجز</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr><td colspan="7" style="text-align:center;">جاري جلب البيانات...</td></tr> </tbody>
+  </table>
+
+  <div class="footer">
+    تم طباعة هذا التقرير بواسطة النظام بتاريخ: <span id="print_time" dir="ltr"></span>
+  </div>
+
+</div>
+
+<script>
+  function fmt(n) { return Math.round(Number(n||0)).toLocaleString() + ' د.ع'; }
+  const statusMap = { draft: 'مسودة', finalized: 'مثبت', printed: 'مطبوع', cancelled: 'ملغي' };
+
+  function goBack() {
+    if(window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.close(); 
+      location.href = 'admin_reports.html'; 
+    }
+  }
+
+  async function initPrint() {
+    const params = new URLSearchParams(window.location.search);
+    const fromDate = params.get('from');
+    const toDate = params.get('to');
+    const status = params.get('status');
+    const analystId = params.get('analyst_id');
+
+    const now = new Date();
+    document.getElementById('print_time').textContent = now.toLocaleString('en-GB');
+
+    let dateText = 'جميع الأوقات';
+    if (fromDate && toDate) dateText = `من ${fromDate} إلى ${toDate}`;
+    else if (fromDate) dateText = `من ${fromDate} فما فوق`;
+    else if (toDate) dateText = `حتى تاريخ ${toDate}`;
+    document.getElementById('info_date').textContent = dateText;
+
+    if (status && statusMap[status]) {
+      document.getElementById('info_status').textContent = statusMap[status];
+    }
+
+    try {
+      const r = await fetch('../api/admin_bookings_list.php?' + params.toString(), { credentials: 'include' });
+      const d = await r.json();
+      
+      const tb = document.getElementById('tbody');
+      
+      if(!d.ok) {
+        tb.innerHTML = `<tr><td colspan="7" style="text-align:center; color:red;">خطأ: ${d.msg}</td></tr>`;
+        return;
+      }
+
+      const rows = d.rows || [];
+
+      if (analystId && rows.length > 0) {
+        document.getElementById('info_analyst').textContent = rows[0].analyst_name || 'غير معروف';
+      }
+
+      let income = 0, finalized = 0, printed = 0;
+      rows.forEach(b => {
+        income += (Number(b.total) || 0); 
+        if(b.status === 'finalized') finalized++; 
+        if(b.status === 'printed') printed++; 
+      });
+
+      document.getElementById('s_income').textContent = fmt(income);
+      document.getElementById('s_count').textContent = rows.length; 
+      document.getElementById('s_finalized').textContent = finalized;
+      document.getElementById('s_printed').textContent = printed;
+
+      tb.innerHTML = '';
+      if(rows.length === 0){
+        tb.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:20px;">لا توجد بيانات لهذه الفترة</td></tr>`;
+      } else {
+        rows.forEach((row, i) => {
+          const tr = document.createElement('tr');
+          
+          let dateToShow = row.safe_date || row.created_at || '—';
+          if(dateToShow !== '—' && dateToShow.length > 10) {
+              dateToShow = dateToShow.substring(0, 16); 
+          }
+          
+          // سحب رقم الهاتف
+          const phoneStr = row.phone || '—';
+
+          tr.innerHTML = `
+            <td>${i+1}</td>
+            <td style="font-weight:bold;">${row.full_name||'—'}</td>
+            <td dir="ltr" style="font-weight:bold; color:#4b5563;">${phoneStr}</td> <td>${row.analyst_name||'—'}</td>
+            <td style="color:var(--p1); font-weight:bold;">${fmt(row.total)}</td>
+            <td class="status-text">${statusMap[row.status] || row.status}</td>
+            <td dir="ltr" style="text-align:right;">${dateToShow}</td>
+          `;
+          tb.appendChild(tr);
+        });
+      }
+
+      // تشغيل نافذة الطباعة تلقائياً
+      setTimeout(() => {
+        window.print();
+      }, 500);
+
+    } catch(e) { 
+      document.getElementById('tbody').innerHTML = `<tr><td colspan="7" style="text-align:center; color:red;">حدث خطأ في الاتصال!</td></tr>`;
+    }
+  }
+
+  window.onload = initPrint;
+</script>
+</body>
+</html>

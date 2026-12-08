@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تسجيل الدخول</title>
+  <style>
+    :root{
+      --primary1:#0c3b5e; --primary2:#1a73e8; --accent:#27ae60;
+      --gold:#d4af37; --danger:#e74c3c;
+      --bg:#f0f4f8; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+      --shadow:0 12px 28px rgba(0,0,0,.12);
+      --grad:linear-gradient(135deg, var(--primary1), var(--primary2));
+    }
+    *{box-sizing:border-box; font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0; background:var(--bg); color:var(--text)}
+    header{background:var(--grad); color:#fff; padding:20px 14px; text-align:center; border-bottom:5px solid var(--gold)}
+    .wrap{max-width:720px; margin:-16px auto 28px; padding:0 12px}
+    .panel{background:var(--card); border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow); overflow:hidden}
+    .panel-head{padding:16px 18px; border-bottom:1px solid var(--border)}
+    .panel-body{padding:18px}
+    label{display:block; margin:10px 0 6px; color:var(--muted); font-weight:700}
+    select,input{width:100%; padding:12px; border-radius:14px; border:2px solid #e1e1e1; outline:none}
+    select:focus,input:focus{border-color:var(--primary2); box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+    .btn{width:100%; padding:13px; border:none; border-radius:14px; cursor:pointer; font-weight:800; font-size:16px; margin-top:14px; color:#fff; background:linear-gradient(135deg, var(--accent), #2ecc71)}
+    .note{margin-top:10px; color:var(--muted); font-size:13px; border-right:4px solid var(--danger); padding-right:10px}
+    .back{margin-top:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--primary1);font-weight:900;background:#eef4fb;border:1px solid #d7e3f2;padding:11px 16px;border-radius:14px;box-shadow:0 4px 12px rgba(12,59,94,.08);transition:.2s}.back:hover{transform:translateY(-1px);background:#e7f0fb}
+    .hidden{display:none;}
+    .err{margin-top:10px; color:#b91c1c; font-weight:800; white-space:pre-line;}
+  </style>
+</head>
+<body>
+  <header>
+    <h2 style="margin:0;">تسجيل الدخول</h2>
+    <p id="subtitle" style="margin:6px 0 0; opacity:.95;">...</p>
+  </header>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="panel-head">
+        <b id="title">...</b>
+      </div>
+      <div class="panel-body">
+
+        <form onsubmit="login(event)">
+
+          <div id="analystBox" class="hidden">
+            <label for="analystId">اختر اسم المحلل</label>
+            <select id="analystId" title="اختيار اسم المحلل">
+              <option value="">— اختر —</option>
+            </select>
+            <div class="note" id="leaveNote" style="display:none;">
+              هذا المحلل عليه إجازة اليوم — ما تقدر تضيف له مراجعين.
+            </div>
+          </div>
+
+          <div>
+            <label for="usernameInput">اسم المستخدم</label>
+            <input id="usernameInput" type="text" placeholder="أدخل اسم المستخدم" dir="ltr" required>
+          </div>
+
+          <div>
+            <label for="pass">كلمة السر</label>
+            <input id="pass" name="pass" type="password" required placeholder="••••••••" autocomplete="current-password" dir="ltr">
+          </div>
+
+          <button class="btn" type="submit">دخول</button>
+
+          <div id="err" class="err hidden"></div>
+
+          <a class="back" href="role_select.html">← العودة إلى صفحة اختيار الدور</a>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const nextPage = (params.get("next") || "").trim();
+  let role = (params.get("role") || "").toLowerCase();
+  if(role !== "admin" && role !== "analyst") role = "analyst";
+
+  const title = document.getElementById("title");
+  const subtitle = document.getElementById("subtitle");
+  const analystBox = document.getElementById("analystBox");
+  const analystSelect = document.getElementById("analystId");
+  const leaveNote = document.getElementById("leaveNote");
+  const usernameInput = document.getElementById("usernameInput");
+  const errBox = document.getElementById("err");
+
+  async function fetchJSON(url, options){
+    const res = await fetch(url, Object.assign({ credentials:"include" }, options || {}));
+    const text = await res.text();
+    try{ return JSON.parse(text); }
+    catch(e){ throw new Error(`رد غير صالح من السيرفر (${res.status}).`); }
+  }
+
+  function showErr(msg){ errBox.textContent = msg || "حصل خطأ"; errBox.classList.remove("hidden"); }
+  function clearErr(){ errBox.textContent = ""; errBox.classList.add("hidden"); }
+
+  if(role === "admin"){
+    title.textContent = "دخول الإدارة / التقني";
+    subtitle.textContent = "لوحة الإدارة والتحكم";
+    analystBox.classList.add("hidden");
+    analystSelect.required = false;
+  }else{
+    title.textContent = "دخول المحلل";
+    subtitle.textContent = "واجهة المحللين";
+    analystBox.classList.remove("hidden");
+    analystSelect.required = true;
+    loadAnalysts();
+  }
+
+  async function loadAnalysts(){
+    try{
+      const data = await fetchJSON("../api/analysts_get.php");
+      if(!data.ok) throw new Error(data.msg || "فشل جلب المحللين");
+
+      analystSelect.innerHTML = '<option value="">— اختر —</option>';
+
+      (data.analysts || data.rows || []).forEach(a=>{
+        const op = document.createElement("option");
+        op.value = a.id;
+        op.textContent = (a.full_name || a.name || ("محلل " + a.id)).trim();
+        op.dataset.leave = (a.is_on_leave ? "1" : "0");
+        analystSelect.appendChild(op);
+      });
+
+      analystSelect.onchange = ()=>{
+        const opt = analystSelect.options[analystSelect.selectedIndex];
+        const onLeave = opt && opt.dataset && opt.dataset.leave === "1";
+        leaveNote.style.display = onLeave ? "block" : "none";
+      };
+    }catch(e){
+      showErr("تعذر جلب قائمة المحللين:\n" + (e && e.message ? e.message : e));
+    }
+  }
+
+  async function login(e){
+    e.preventDefault();
+    clearErr();
+
+    const usernameVal = usernameInput.value.trim();
+    const passwordVal = document.getElementById("pass").value;
+
+    if(!usernameVal) return showErr("يرجى إدخال اسم المستخدم");
+    if(!passwordVal) return showErr("يرجى إدخال كلمة السر");
+
+    const payload = { role, username: usernameVal, password: passwordVal };
+    if(role === "analyst"){
+      const analyst_id = parseInt(analystSelect.value || "0", 10);
+      if(!analyst_id) return showErr("يرجى اختيار المحلل من القائمة");
+      payload.analyst_id = analyst_id;
+    }
+
+    try{
+      const data = await fetchJSON("../api/auth_login.php", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if(!data.ok) return showErr(data.msg || "بيانات الدخول غير صحيحة");
+      location.href = role === "admin" ? (nextPage || "admin_dashboard.html") : "analyst_dashboard.html";
+    }catch(err){
+      showErr("فشل تسجيل الدخول:\n" + (err && err.message ? err.message : err));
+    }
+  }
+</script>
+</body>
+</html>

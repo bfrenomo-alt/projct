@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>اختبار إنشاء حجز</title>
+</head>
+<body style="font-family:Tahoma; padding:20px">
+  <h2>اختبار booking_create.php</h2>
+  <button id="btn" style="padding:12px 16px; font-size:16px; cursor:pointer;">
+    إنشاء حجز تجريبي
+  </button>
+
+  <pre id="out" style="margin-top:16px; background:#f5f5f5; padding:12px; border-radius:10px;"></pre>
+
+  <script>
+    document.getElementById("btn").onclick = async () => {
+      const out = document.getElementById("out");
+      out.textContent = "جاري الإرسال...";
+
+      try{
+        const res = await fetch("../api/booking_create.php", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({
+            full_name:"سلمان حيدر كريم",
+            phone:"07700000000",
+            birth_date:"2002-03-12",
+            gender:"male",
+            analyst_id: 1,
+            visit_day: 12,
+            visit_time: "11:15",
+            draw_place:"inside",
+            prev_patient: 1,
+            discount_percent: 0,
+            test_ids:[1,2]
+          })
+        });
+
+        const text = await res.text();
+        let data=null;
+        try{ data = JSON.parse(text); }
+        catch(e){ throw new Error("رد غير صالح: " + text.slice(0,250)); }
+        out.textContent = JSON.stringify(data, null, 2);
+
+      }catch(e){
+        out.textContent = "فشل الاتصال/استجابة السيرفر غير صالحة:\n" + (e && e.message ? e.message : e);
+      }
+    }
+  </script>
+</body>
+</html>

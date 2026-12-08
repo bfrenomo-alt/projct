@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لوحة الإدارة الموحدة</title>
+  <style>
+    :root{--p1:#0c3b5e;--p2:#1a73e8;--a:#27ae60;--g:#d4af37;--d:#e74c3c;--bg:#f0f4f8;--c:#fff;--t:#1f2937;--m:#6b7280;--b:#e5e7eb;--sh:0 12px 28px rgba(0,0,0,.12);--grad:linear-gradient(135deg,var(--p1),var(--p2));}
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial}
+    body{margin:0;background:var(--bg);color:var(--t)}
+    header{background:var(--grad);color:#fff;padding:18px 14px;border-bottom:5px solid var(--g)}
+    .top{max-width:1300px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .title{font-weight:900;font-size:20px}.sub{font-size:13px;opacity:.95;margin-top:4px}
+    .btn{border:none;cursor:pointer;font-weight:900;padding:10px 12px;border-radius:14px;color:#fff;background:rgba(255,255,255,.18)}
+    .wrap{max-width:1300px;margin:-14px auto 24px;padding:0 12px}
+    .card{background:var(--c);border:1px solid var(--b);border-radius:22px;box-shadow:var(--sh);overflow:hidden;margin-bottom:16px}
+    .head{padding:14px 16px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .head h3{margin:0;color:var(--p1)}
+    .body{padding:18px 20px}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .stat{border:1px solid var(--b);border-radius:18px;padding:16px;background:#fff;box-shadow:0 4px 14px rgba(12,59,94,.05)}
+    .k{font-size:12px;color:var(--m);font-weight:900}.v{font-size:20px;font-weight:900;margin-top:4px}
+    .small{font-size:12px;color:var(--m)}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{background:#f8fafc;border:1px solid var(--b);padding:8px 10px;border-radius:999px;font-weight:900}
+    .tabs{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--b);background:#fbfdff}
+    .tab{padding:10px 16px;border-radius:14px;border:1px solid #d9e4f2;background:#fff;cursor:pointer;font-weight:900}
+    .tab.active{border-color:var(--p2);background:#eaf2ff;color:var(--p2)}
+    iframe{width:100%;height:900px;min-height:900px;border:0;background:#fff;display:block;overflow:hidden}
+    .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+    table{width:100%;border-collapse:collapse} th,td{padding:8px;border-bottom:1px solid var(--b);text-align:right} th{background:#f9fafb}
+    .err{color:#b91c1c;font-weight:900}
+    
+    @media(max-width:980px){.stats{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr} iframe{height:70vh}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <div class="title">لوحة الإدارة الموحدة</div>
+      <div class="sub">كل صفحات الإدارة داخل واجهة واحدة (تحليل/أسعار/محللين/مواد/رواتب/تقارير)</div>
+    </div>
+    <div>
+      <button class="btn" onclick="location.href='role_select.html'">تبديل الدور</button> 
+      <button class="btn" onclick="logout()">تسجيل خروج</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <div class="head">
+      <h3>ملخص اليوم (فعلي من قاعدة البيانات)</h3>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="body">
+        <div class="stats">
+          <div class="stat"><div class="k">دخل اليوم</div><div class="v" id="s_income">0</div></div>
+          <div class="stat"><div class="k">مرضى اليوم</div><div class="v" id="s_patients">0</div></div>
+          
+          <div class="stat"><div class="k">باركودات مطبوعة اليوم</div><div class="v" id="s_barcodes">0</div></div>
+        </div>
+        
+        <div id="sumErr" class="err" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs" id="tabs"></div>
+    <iframe id="frame" src="admin_analysts.html"></iframe>
+  </div>
+</div>
+
+<script>
+// تم تعديل مصفوفة الصفحات هنا: تم حذف ملف المواد ودمج اسمه مع ملف الأسعار
+const PAGES = [
+  ['admin_analysts.html','المحللين/التقنيين'],
+  ['admin_bookings.html','الحجوزات'],
+  ['admin_tests.html','التحاليل'],
+  ['admin_prices.html','الأسعار والمواد'], 
+  ['admin_salaries.html','الرواتب والحوافز'],
+  ['patients_db.html','قاعدة المرضى']
+];
+
+function fmt(n){ return Math.round(Number(n||0)).toLocaleString()+' د.ع'; }
+
+function buildTabs(){ 
+  const box=document.getElementById('tabs'); 
+  box.innerHTML=''; 
+  const current=new URLSearchParams(location.search).get('page')||PAGES[0][0]; 
+  
+  PAGES.forEach(([url,title])=>{ 
+    const b=document.createElement('button'); 
+    b.className='tab'+(current===url?' active':''); 
+    b.textContent=title; 
+    b.onclick=()=>openTab(url); 
+    box.appendChild(b); 
+  }); 
+  
+  document.getElementById('frame').src=current; 
+  bindFrameResize();
+  setTimeout(resizeFrame, 100);
+}
+
+
+function resizeFrame(){
+  const frame=document.getElementById('frame');
+  if(!frame) return;
+  try{
+    const doc=frame.contentDocument || frame.contentWindow.document;
+    if(!doc) return;
+    const h=Math.max(900, doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0);
+    frame.style.height=h+'px';
+  }catch(e){}
+}
+
+function bindFrameResize(){
+  const frame=document.getElementById('frame');
+  if(!frame || frame.dataset.bound==='1') return;
+  frame.dataset.bound='1';
+  frame.addEventListener('load', ()=>{
+    resizeFrame();
+    try{
+      const doc=frame.contentDocument || frame.contentWindow.document;
+      if(window.ResizeObserver && doc && doc.body){
+        const ro=new ResizeObserver(()=>resizeFrame());
+        ro.observe(doc.body);
+      }
+    }catch(e){}
+    setTimeout(resizeFrame, 150);
+    setTimeout(resizeFrame, 500);
+  });
+}
+
+function openTab(url){ 
+  const sp=new URLSearchParams(location.search); 
+  sp.set('page',url); 
+  history.replaceState({},'', location.pathname+'?'+sp.toString()); 
+  buildTabs(); 
+}
+
+async function authGuard(){ 
+  const me=await fetch('../api/auth_me.php').then(r=>r.json()).catch(()=>({})); 
+  if(!me.ok||!['admin',''].includes(me.user.role)){ 
+    location.href='role_select.html'; 
+    return false; 
+  } 
+  return true; 
+}
+
+async function loadSummary(){ 
+  document.getElementById('sumErr').textContent=''; 
+  try{ 
+    const r=await fetch('../api/admin_ops_summary.php'); 
+    const d=await r.json(); 
+    if(!r.ok||!d.ok) throw new Error(d.msg||'فشل'); 
+    
+    const s=d.summary||{}; 
+    document.getElementById('s_income').textContent=fmt(s.today_income); 
+    document.getElementById('s_patients').textContent=Number(s.today_patients||0); 
+        document.getElementById('s_barcodes').textContent=Number(s.today_barcodes_total||0); 
+    
+    const chips=document.getElementById('chips'); 
+    chips.innerHTML=''; 
+    [['النتائج النهائية اليوم',Number(s.today_finalized_results||0)],['آخر تحديث',new Date().toLocaleTimeString()]].forEach(([k,v])=>{ 
+      const c=document.createElement('div'); 
+      c.className='chip'; 
+      c.textContent=`${k}: ${v}`; 
+      chips.appendChild(c); 
+    }); 
+  }catch(e){ 
+    document.getElementById('sumErr').textContent=e.message||'خطأ'; 
+  } 
+}
+
+async function logout(){ 
+  await fetch('../api/auth_logout.php').catch(()=>{}); 
+  location.href='role_select.html'; 
+}
+
+(async()=>{ 
+  if(!await authGuard()) return; 
+  buildTabs(); 
+  bindFrameResize();
+  loadSummary(); 
+  setInterval(loadSummary,15000); 
+})();
+</script>
+</body>
+</html>

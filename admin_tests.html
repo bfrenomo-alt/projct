@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>إدارة التحاليل</title>
+  <style>
+    :root{--p1:#0c3b5e;--p2:#1a73e8;--a:#27ae60;--g:#d4af37;--d:#e74c3c;--bg:#f0f4f8;--b:#e5e7eb;--c:#fff;--t:#1f2937;--m:#6b7280;--sh:0 12px 28px rgba(0,0,0,.12);--grad:linear-gradient(135deg,var(--p1),var(--p2));}
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0;background:var(--bg);color:var(--t);overflow-x:hidden}
+    header{background:var(--grad);color:#fff;padding:20px 16px 40px;border-bottom:5px solid var(--g)}
+    .top{max-width:1200px;margin:0 auto;padding:0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .title{font-weight:900;font-size:18px}
+    .btnTop{border:none;cursor:pointer;font-weight:900;padding:10px 12px;border-radius:14px;color:#fff;background:rgba(255,255,255,.18)}
+    .wrap{max-width:1200px;margin:-24px auto 30px;padding:0 14px;position:relative;z-index:10}
+    .panel{background:var(--c);border:1px solid var(--b);border-radius:22px;box-shadow:var(--sh);overflow:hidden}
+    .head{padding:18px 20px;border-bottom:1px solid var(--b);color:var(--p1);font-weight:900;background:#fbfdff}
+    .body{padding:20px}
+    label{display:block;margin:10px 0 6px;color:var(--m);font-weight:900;font-size:12px}
+    input{width:100%;padding:12px;border-radius:14px;border:2px solid #e1e1e1;outline:none}
+    input:focus{border-color:var(--p2);box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+    .grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-top:10px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .btn{border:none;cursor:pointer;font-weight:900;padding:12px 14px;border-radius:14px;color:#fff}
+    .btn.save{background:linear-gradient(135deg,var(--a),#2ecc71)}
+    .btn.gray{background:#6b7280}
+    .btn.red{background:var(--d)}
+    .msg{margin-top:10px;font-weight:900}
+    .msg.ok{color:#0f7a3b}
+    .msg.err{color:#b91c1c}
+    table{width:100%;border-collapse:collapse;margin-top:14px}
+    th,td{padding:10px;border-bottom:1px solid var(--b);text-align:right}
+    th{background:#f9fafb}
+    .action-btn{border:none;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:900;cursor:pointer;color:#fff;margin:2px;box-shadow:0 8px 16px rgba(0,0,0,.08);}
+    .btn-edit{background:var(--p2)}
+    .btn-del{background:var(--d)}
+    .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:999}
+    .modal{background:#fff;width:460px;max-width:100%;border-radius:18px;box-shadow:0 20px 55px rgba(0,0,0,.25);overflow:hidden}
+    .modal .mhead{padding:14px 16px;border-bottom:1px solid var(--b);font-weight:900;color:var(--p1)}
+    .modal .mbody{padding:14px 16px;color:#333;font-weight:800}
+    .modal .mfoot{padding:14px 16px;border-top:1px solid var(--b);display:flex;gap:10px;flex-wrap:wrap}
+    @media(max-width:980px){.grid{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="title">إدارة التحاليل</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="head">إضافة / تعديل تحليل</div>
+    <div class="body">
+      <form onsubmit="save(event)">
+        <input type="hidden" id="id">
+        <div class="grid" style="grid-template-columns:2fr 1fr 1fr">
+          <div>
+            <label for="name">اسم التحليل</label>
+            <input id="name" required>
+          </div>
+          <div>
+            <label for="price">السعر</label>
+            <input id="price" type="number" min="0" required>
+          </div>
+          <div>
+            <label for="is_active">مفعل</label>
+            <input id="is_active" type="checkbox" checked style="width:20px;height:20px">
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <label for="description">الوصف</label>
+          <input id="description" placeholder="وصف اختياري">
+        </div>
+        <div class="actions">
+          <button class="btn save" id="btnSave" type="submit">إضافة</button>
+          <button class="btn gray" type="button" onclick="resetForm()">مسح</button>
+        </div>
+        <div id="msg" class="msg"></div>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الاسم</th>
+            <th>السعر</th>
+            <th>الوصف</th>
+            <th>الحالة</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="confirmBackdrop">
+  <div class="modal">
+    <div class="mhead">تأكيد الحذف</div>
+    <div class="mbody" id="confirmText">هل تريد حذف هذا التحليل؟</div>
+    <div class="mfoot">
+      <button class="btn btn-del" type="button" onclick="confirmDeleteYes()">نعم، احذف</button>
+      <button class="btn gray" type="button" onclick="closeConfirm()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let tests = [];
+  let deleteId = 0;
+
+  function setMsg(type, text){
+    const el = document.getElementById("msg");
+    el.className = "msg " + (type || "");
+    el.textContent = text || "";
+  }
+
+  function setModeAdd(){
+    document.getElementById("btnSave").textContent = "إضافة";
+  }
+
+  function setModeEdit(){
+    document.getElementById("btnSave").textContent = "تعديل";
+  }
+
+  async function load(){
+    try {
+      const res = await fetch("../api/admin_tests.php");
+      const data = await res.json();
+      if(!data.ok) return setMsg("err", data.msg || "فشل الجلب");
+      tests = data.rows || [];
+      render();
+    } catch(e) {
+      setMsg("err", "خطأ الاتصال");
+    }
+  }
+
+  function render(){
+    const tb = document.getElementById("tbody");
+    tb.innerHTML = "";
+    tests.forEach((t, i) => {
+      const tr = document.createElement("tr");
+      const state = t.is_active ? "✅ نشط" : "❌ معطل";
+      tr.innerHTML = `
+        <td>${i+1}</td>
+        <td>${t.name}</td>
+        <td>${t.price.toLocaleString()} د.ع</td>
+        <td>${t.description || "—"}</td>
+        <td>${state}</td>
+        <td>
+          <button class="action-btn btn-edit" type="button" onclick="edit(${t.id})">تعديل</button>
+          <button class="action-btn btn-del" type="button" onclick="askDelete(${t.id})">حذف</button>
+        </td>
+      `;
+      tb.appendChild(tr);
+    });
+  }
+
+  function edit(id){
+    const t = tests.find(x => x.id === id);
+    if(!t) return;
+    document.getElementById("id").value = t.id;
+    document.getElementById("name").value = t.name;
+    document.getElementById("price").value = t.price;
+    document.getElementById("description").value = t.description || "";
+    document.getElementById("is_active").checked = t.is_active === 1;
+    setModeEdit();
+    setMsg("", "");
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  function resetForm(){
+    document.getElementById("id").value = "";
+    document.getElementById("name").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("description").value = "";
+    document.getElementById("is_active").checked = true;
+    setModeAdd();
+    setMsg("", "");
+  }
+
+  async function save(e){
+    e.preventDefault();
+    setMsg("", "");
+
+    const id = parseInt(document.getElementById("id").value || "0", 10);
+    const payload = {
+      id,
+      name: document.getElementById("name").value.trim(),
+      price: parseInt(document.getElementById("price").value || "0", 10),
+      description: document.getElementById("description").value.trim(),
+      is_active: document.getElementById("is_active").checked ? 1 : 0
+    };
+
+    if(payload.name === "" || payload.price < 0) {
+      setMsg("err", "بيانات خطأ");
+      return;
+    }
+
+    try {
+      const res = await fetch("../api/admin_tests.php", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if(!data.ok) {
+        setMsg("err", data.msg || "فشل الحفظ");
+        return;
+      }
+      setMsg("ok", id ? "تم التعديل ✅" : "تمت الإضافة ✅");
+      resetForm();
+      await load();
+    } catch(e) {
+      setMsg("err", "خطأ الاتصال");
+    }
+  }
+
+  function askDelete(id){
+    const t = tests.find(x => x.id === id);
+    deleteId = id;
+    document.getElementById("confirmText").textContent = `هل تريد حذف التحليل: ${t?.name || id}؟`;
+    document.getElementById("confirmBackdrop").style.display = "flex";
+  }
+
+  function closeConfirm(){
+    document.getElementById("confirmBackdrop").style.display = "none";
+    deleteId = 0;
+  }
+
+  async function confirmDeleteYes(){
+    if(!deleteId) return closeConfirm();
+    try {
+      const res = await fetch("../api/admin_tests.php", {
+        method: "DELETE",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({id: deleteId})
+      });
+      const data = await res.json();
+      closeConfirm();
+      if(!data.ok) return setMsg("err", data.msg || "فشل الحذف");
+      setMsg("ok", "تم الحذف ✅");
+      await load();
+    } catch(e) {
+      setMsg("err", "خطأ الاتصال");
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>

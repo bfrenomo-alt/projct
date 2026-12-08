@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>إدارة الخصومات</title>
+  <style>
+    :root{--p1:#0c3b5e;--p2:#1a73e8;--a:#27ae60;--g:#d4af37;--d:#e74c3c;--bg:#f0f4f8;--c:#fff;--t:#1f2937;--m:#6b7280;--b:#e5e7eb;--sh:0 12px 28px rgba(0,0,0,.12);--grad:linear-gradient(135deg,var(--p1),var(--p2));}
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0;background:var(--bg);color:var(--t);overflow-x:hidden}
+    header{background:var(--grad);color:#fff;padding:20px 16px 40px;border-bottom:5px solid var(--g)}
+    .top{max-width:1200px;margin:0 auto;padding:0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .title{font-weight:900;font-size:18px}
+    .btnTop{border:none;cursor:pointer;font-weight:900;padding:10px 12px;border-radius:14px;color:#fff;background:rgba(255,255,255,.18)}
+    .wrap{max-width:1200px;margin:-24px auto 30px;padding:0 14px;position:relative;z-index:10}
+    .panel{background:var(--c);border:1px solid var(--b);border-radius:22px;box-shadow:var(--sh);overflow:hidden}
+    .head{padding:18px 20px;border-bottom:1px solid var(--b);color:var(--p1);font-weight:900;background:#fbfdff}
+    .body{padding:20px}
+    label{display:block;margin:10px 0 6px;color:var(--m);font-weight:900;font-size:12px}
+    input{width:100%;padding:12px;border-radius:14px;border:2px solid #e1e1e1;outline:none}
+    input:focus{border-color:var(--p2);box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+    .grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .btn{border:none;cursor:pointer;font-weight:900;padding:12px 14px;border-radius:14px;color:#fff}
+    .btn.save{background:linear-gradient(135deg,var(--a),#2ecc71)}
+    .btn.gray{background:#6b7280}
+    table{width:100%;border-collapse:collapse;margin-top:14px}
+    th,td{padding:10px;border-bottom:1px solid var(--b);text-align:right}
+    th{background:#f9fafb}
+    .photo{width:64px;height:64px;border-radius:12px;border:1px solid var(--b);background:#f3f4f6;display:flex;align-items:center;justify-content:center;color:var(--m);font-weight:900}
+    .action-btn{border:none;border-radius:999px;padding:8px 10px;font-size:12px;font-weight:900;cursor:pointer;color:#fff;margin:2px;box-shadow:0 8px 16px rgba(0,0,0,.08);}
+    .btn-del{background:var(--d)}
+    .msg{margin-top:10px;font-weight:900}
+    .msg.ok{color:#0f7a3b}
+    .msg.err{color:#b91c1c}
+    @media(max-width:980px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="title">إدارة الخصومات (مراجع قديم)</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="head">تحديد الخصم</div>
+    <div class="body">
+      <form id="f" onsubmit="saveDiscount(event)">
+        <div class="grid">
+          <div>
+            <label for="uf">رمز المريض (UF)</label>
+            <input id="uf" name="uf" placeholder="UF-102" required>
+          </div>
+          <div>
+            <label for="disc">نسبة الخصم %</label>
+            <input id="disc" name="disc" type="number" min="0" max="100" placeholder="15" required>
+          </div>
+          <div>
+            <label for="photo">صورة الإثبات</label>
+            <input id="photo" name="photo" type="file" accept="image/*">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn save" type="submit">حفظ</button>
+          <button class="btn gray" type="reset">مسح</button>
+        </div>
+        <div id="msg" class="msg"></div>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>UF</th>
+            <th>الصورة</th>
+            <th>الخصم</th>
+            <th>آخر تحديث</th>
+          </tr>
+        </thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = '../api';
+  const tb = document.getElementById('tb');
+
+  async function loadDiscounts(){
+    tb.innerHTML = '<tr><td colspan="4">جاري التحميل...</td></tr>';
+    try {
+      const r = await fetch(`${API}/discounts_list.php`);
+      const j = await r.json();
+      if(!j.ok){ tb.innerHTML = `<tr><td colspan="4">خطأ</td></tr>`; return; }
+
+      if(!j.rows || j.rows.length===0){ tb.innerHTML = '<tr><td colspan="4">لا توجد خصومات</td></tr>'; return; }
+
+      tb.innerHTML = j.rows.map(x=>{
+        const img = x.img_path ? `<img src="../${x.img_path}" style="width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid #e5e7eb"/>` : `<div class="photo">-</div>`;
+        return `
+          <tr>
+            <td>${x.uf_code}</td>
+            <td>${img}</td>
+            <td>${x.discount_percent}%</td>
+            <td>
+              ${x.updated_at}
+              <div style="margin-top:6px">
+                <button class="action-btn btn-del" type="button" onclick="delUF('${x.uf_code}')">حذف</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    } catch(e) {
+      tb.innerHTML = '<tr><td colspan="4">خطأ الاتصال</td></tr>';
+    }
+  }
+
+  async function saveDiscount(ev){
+    ev.preventDefault();
+    const fd = new FormData();
+    fd.append('uf_code', document.getElementById('uf').value);
+    fd.append('discount_percent', document.getElementById('disc').value);
+    const photo = document.getElementById('photo').files[0];
+    if(photo) fd.append('photo', photo);
+
+    try {
+      const r = await fetch(`${API}/discounts_upsert.php`, { method:'POST', body: fd });
+      const j = await r.json();
+      if(!j.ok){ alert('فشل: '+j.msg); return; }
+      document.getElementById('f').reset();
+      await loadDiscounts();
+      alert('تم الحفظ ✅');
+    } catch(e) {
+      alert('خطأ الاتصال');
+    }
+  }
+
+  async function delUF(uf){
+    if(!confirm('تأكيد حذف '+uf+' ؟')) return;
+    try {
+      const r = await fetch(`${API}/discounts_delete.php`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({uf_code: uf}) });
+      const j = await r.json();
+      if(!j.ok){ alert('فشل: '+j.msg); return; }
+      await loadDiscounts();
+    } catch(e) {
+      alert('خطأ الاتصال');
+    }
+  }
+
+  loadDiscounts();
+</script>
+</body>
+</html>

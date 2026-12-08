@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>تفاصيل الحجز</title>
+
+<style>
+:root{
+  --primary1:#0c3b5e; --primary2:#1a73e8;
+  --gold:#d4af37; --danger:#e74c3c;
+  --bg:#f0f4f8; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+  --shadow:0 12px 28px rgba(0,0,0,.12);
+  --grad:linear-gradient(135deg, var(--primary1), var(--primary2));
+}
+*{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial;}
+body{margin:0;background:var(--bg);color:var(--text)}
+header{background:var(--grad);color:#fff;padding:18px 14px;border-bottom:5px solid var(--gold)}
+.wrap{max-width:1100px;margin:20px auto 30px;padding:0 12px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between; align-items:center;}
+.panel-body{padding:14px 16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{border:1px solid var(--border);border-radius:16px;padding:12px; background:#f9fafb;}
+.k{color:var(--muted);font-size:12px;font-weight:900}
+.v{font-weight:900;margin-top:4px; color:var(--primary1);}
+.uf{border-right:4px solid var(--danger);padding-right:10px;background:#fff7f5;}
+.images-grid{display:flex;flex-wrap:wrap;gap:15px;margin:15px 0;}
+.image-card{width:150px;border:1px solid var(--border);border-radius:12px;padding:8px;background:#fff;text-align:center;}
+.image-card img{width:100%;height:120px;object-fit:cover;border-radius:8px;}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:12px 10px;border-bottom:1px solid var(--border);text-align:right}
+th{background:#f0f4f8; color:var(--primary1);}
+.back-btn { background: #fff; color: var(--primary1); border: none; padding: 6px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+.back-btn:hover { background: #f0f0f0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="max-width:1100px;margin:0 auto;padding:0 8px; display:flex; justify-content:space-between; align-items:center;">
+    <div style="font-weight:900;font-size:18px;" id="who">تفاصيل الحجز</div>
+    <button class="back-btn" onclick="history.back()">رجوع</button>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="panel-head">
+      <b>معلومات المريض</b>
+      <span style="background:var(--bg); padding:4px 12px; border-radius:8px;">حجز رقم: <span id="bid" style="color:var(--danger); font-weight:bold;">—</span></span>
+    </div>
+
+    <div class="panel-body">
+
+      <div class="row" id="infoRow"></div>
+
+      <div class="box uf" style="margin-top:12px;">
+        <div class="k">رمز المريض (UF) + الباركود</div>
+        <div class="v"><span id="uf">—</span> | <span id="barcode">—</span></div>
+      </div>
+
+      <!-- عرض الصور المرفوعة -->
+      <div style="margin-top:20px;">
+    <b style="color:var(--primary1);font-weight:900; font-size:16px;">الصور المرفوعة 📸</b>
+    <div id="imagesContainer" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;"></div>
+</div>
+
+      <div style="margin-top:20px;">
+        <b style="color:var(--primary1);font-weight:900; font-size:16px;">التحاليل المختارة والنتائج</b>
+        <table>
+          <thead>
+            <tr><th>اسم التحليل</th><th>النتيجة</th></tr>
+          </thead>
+          <tbody id="testsBody">
+            <tr><td colspan="2" style="text-align:center;">جاري جلب التحاليل...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+  (function() {
+    const params = new URLSearchParams(location.search);
+    const bookingId = parseInt(params.get("id") || "0", 10);
+
+    const bidEl = document.getElementById('bid');
+    const infoRowEl = document.getElementById('infoRow');
+    const ufEl = document.getElementById('uf');
+    const barcodeEl = document.getElementById('barcode');
+    const testsBodyEl = document.getElementById('testsBody');
+    const imagesContainer = document.getElementById('imagesContainer');
+
+    function showError(message, detail = '') {
+      console.error(message, detail);
+      if (testsBodyEl) {
+        testsBodyEl.innerHTML = `<tr><td colspan="2" style="text-align:center; color:red; padding:20px;">
+          <strong>${message}</strong><br>${detail ? '<small>' + detail + '</small>' : ''}
+        </td></tr>`;
+      }
+    }
+
+    async function loadBookingDetails() {
+      if (!bookingId) {
+        showError('رقم الحجز غير صالح', 'id=' + bookingId);
+        return;
+      }
+
+      try {
+        const bookingRes = await fetch(`../api/booking_get.php?id=${bookingId}`, {
+          credentials: 'include'
+        });
+        if (!bookingRes.ok) throw new Error(`HTTP ${bookingRes.status}`);
+        const bookingData = await bookingRes.json();
+        if (!bookingData.ok) throw new Error(bookingData.msg || 'خطأ');
+
+        const booking = bookingData.booking || {};
+        const tests = bookingData.tests || [];
+
+        const resultRes = await fetch(`../api/result_get.php?booking_id=${bookingId}`, {credentials:'include'});
+        const resultData = await resultRes.json();
+        const resultsMap = (resultData.ok && resultData.result) ? resultData.result.results : {};
+
+        bidEl.textContent = booking.id || '—';
+        ufEl.textContent = booking.uf_code || '—';
+
+        if (infoRowEl) {
+          infoRowEl.innerHTML = `
+            <div class="box"><div class="k">الاسم</div><div class="v">${booking.full_name || '—'}</div></div>
+            <div class="box"><div class="k">الهاتف</div><div class="v" dir="ltr">${booking.phone || '—'}</div></div>
+            <div class="box"><div class="k">تاريخ الميلاد</div><div class="v">${booking.birth_date || '—'}</div></div>
+            <div class="box"><div class="k">الجنس</div><div class="v">${booking.gender === 'female' ? 'أنثى' : 'ذكر'}</div></div>
+            <div class="box"><div class="k">المحلل</div><div class="v">${booking.analyst_name || '—'}</div></div>
+            <div class="box"><div class="k">تاريخ الحجز</div><div class="v">${booking.created_at || '—'}</div></div>
+            <div class="box"><div class="k">المبلغ</div><div class="v">${Number(booking.total || 0).toLocaleString()} د.ع</div></div>
+            <div class="box"><div class="k">الحالة</div><div class="v">${booking.status || '—'}</div></div>
+          `;
+        }
+
+        // عرض التحاليل
+        if (testsBodyEl) {
+          if (tests.length === 0) {
+            testsBodyEl.innerHTML = '<tr><td colspan="2" style="text-align:center;">لا توجد تحاليل</td></tr>';
+          } else {
+            let html = '';
+            tests.forEach(t => {
+              const result = resultsMap[t.id] || '—';
+              html += `<tr><td>${t.name}</td><td>${result}</td></tr>`;
+            });
+            testsBodyEl.innerHTML = html;
+          }
+        }
+
+        // عرض الصور المرفوعة
+        try {
+          const imgRes = await fetch(`../api/booking_images_get.php?booking_id=${bookingId}`, {credentials:'include'});
+          const imgData = await imgRes.json();
+          if (imgData.ok && imgData.images && imgData.images.length) {
+            let imgHtml = '';
+            imgData.images.forEach(img => {
+              imgHtml += `
+                <div class="image-card">
+                  <img src="../${img.file_path}" alt="صورة" />
+                  <div style="font-size:12px; margin-top:5px;">
+                    ${img.doc_date ? img.doc_date : 'تاريخ غير محدد'}
+                  </div>
+                </div>
+              `;
+            });
+            imagesContainer.innerHTML = imgHtml;
+          } else {
+            imagesContainer.innerHTML = '<p>لا توجد صور مرفوعة</p>';
+          }
+        } catch(e) {
+          imagesContainer.innerHTML = '<p>تعذر تحميل الصور</p>';
+        }
+
+        // QR code
+        if (barcodeEl && typeof qrcode !== 'undefined') {
+          let qrText = `تفاصيل الحجز رقم ${booking.id}\n`;
+          qrText += `المريض: ${booking.full_name}\n`;
+          qrText += `UF: ${booking.uf_code}\n`;
+          qrText += `الهاتف: ${booking.phone}\n`;
+          qrText += `النتائج:\n`;
+          tests.forEach(t => {
+            qrText += `- ${t.name}: ${resultsMap[t.id] || '—'}\n`;
+          });
+          const qr = qrcode(0, 'L');
+          qr.addData(qrText);
+          qr.make();
+          barcodeEl.innerHTML = qr.createImgTag(3, 10);
+        }
+
+         await loadImages();
+
+      } catch (error) {
+        showError('استثناء في الكود', error.message);
+      }
+    }
+    async function loadImages() {
+    try {
+        const res = await fetch(`../api/booking_images_get.php?booking_id=${bookingId}`);
+        const data = await res.json();
+        const container = document.getElementById('imagesContainer');
+        if (data.ok && data.images && data.images.length) {
+            let html = '';
+            data.images.forEach(img => {
+                html += `<div style="border:1px solid #ddd; border-radius:8px; padding:5px; width:120px; text-align:center;">
+                            <img src="../${img.file_path}" style="width:100%; height:100px; object-fit:cover; border-radius:4px;" />
+                            <div style="font-size:11px;">${img.doc_date || 'تاريخ غير معروف'}</div>
+                         </div>`;
+            });
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<p>لا توجد صور مرفوعة</p>';
+        }
+    } catch(e) {
+        console.error(e);
+        document.getElementById('imagesContainer').innerHTML = '<p>خطأ في تحميل الصور</p>';
+    }
+}
+
+    window.addEventListener('load', loadBookingDetails);
+  })();
+</script>
+</body>
+</html>

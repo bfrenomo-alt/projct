@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>بوابة النظام</title>
+  <style>
+    :root{
+      --primary1:#0c3b5e; --primary2:#1a73e8; --accent:#27ae60;
+      --gold:#d4af37; --danger:#e74c3c;
+      --bg:#f0f4f8; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+      --shadow:0 12px 28px rgba(0,0,0,.12);
+      --grad:linear-gradient(135deg,var(--primary1),var(--primary2));
+    }
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial}
+    body{margin:0;background:var(--bg);color:var(--text)}
+    header{background:var(--grad);color:#fff;padding:28px 14px 34px;text-align:center;border-bottom:5px solid var(--gold)}
+    header h1{margin:0;font-size:22px;font-weight:900}
+    header p{margin:8px 0 0;opacity:.95;font-size:14px}
+    .wrap{max-width:920px;margin:-18px auto 32px;padding:0 12px}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+    .panel-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .panel-head b{font-size:16px;color:var(--primary1)}
+    .panel-body{padding:18px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .role-btn{
+      display:block;text-align:right;width:100%;padding:22px 22px 20px;border-radius:20px;
+      border:2px solid #dbe6f4;background:#fff;cursor:pointer;transition:.2s;text-decoration:none;color:inherit;
+      box-shadow:0 4px 14px rgba(12,59,94,.06)
+    }
+    .role-btn:hover{transform:translateY(-2px);border-color:var(--primary2);box-shadow:0 8px 18px rgba(12,59,94,.12)}
+    .tag{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;color:#fff;margin-bottom:12px}
+    .tag.entry{background:var(--accent)}
+    .tag.report{background:var(--primary2)}
+    .role-btn h3{margin:0 0 8px;font-size:28px;color:#0f172a}
+    .role-btn p{margin:0;color:var(--muted);line-height:1.7;font-weight:600}
+    .actions{margin-top:22px;text-align:center}
+    .back-btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:220px;
+      text-decoration:none;border:none;border-radius:14px;padding:12px 20px;font-weight:900;font-size:15px;
+      color:var(--primary1);background:#eef4fb;border:1px solid #d7e3f2;box-shadow:0 4px 12px rgba(12,59,94,.08);transition:.2s
+    }
+    .back-btn:hover{transform:translateY(-1px);background:#e7f0fb}
+    @media(max-width:720px){.grid{grid-template-columns:1fr}.role-btn h3{font-size:22px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>مختبر نور الشمس المركزي</h1>
+    <p>بوابة النظام الرئيسية - اختر القسم الذي تريد الدخول إليه</p>
+  </header>
+
+  <div class="wrap">
+    <div class="panel">
+      <div class="panel-head">
+        <b>اختيار الواجهة المطلوبة</b>
+      </div>
+      <div class="panel-body">
+        <div class="grid">
+          <a class="role-btn" href="role_select.html">
+            <span class="tag entry">إدخال</span>
+            <h3>إدخال بيانات النظام</h3>
+            <p>الدخول إلى واجهة الإدارة أو المحلل لإدارة الحجوزات والتحاليل وإدخال النتائج.</p>
+          </a>
+
+          <a class="role-btn" href="reports_gateway.html">
+            <span class="tag report">تقارير</span>
+            <h3>التقارير</h3>
+            <p>واجهة مستقلة لعرض وطباعة التقارير والإحصائيات بنفس تصميم النظام.</p>
+          </a>
+        </div>
+
+        <div class="actions">
+          <a class="back-btn" href="main_entry.html">← العودة إلى صفحة التسجيل الأساسية</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

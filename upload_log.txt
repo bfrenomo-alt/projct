@@ -1,0 +1,100 @@
+2026-04-11 12:17:28 - === بدء طلب جديد ===
+2026-04-11 12:17:28 - POST: Array
+(
+    [booking_id] => 51
+    [doc_day_1] => 10
+    [doc_month_1] => 11
+    [doc_year_1] => 2015
+)
+
+2026-04-11 12:17:28 - FILES: Array
+(
+    [prev_file1] => Array
+        (
+            [name] => Screenshot 2026-04-11 130622.png
+            [full_path] => Screenshot 2026-04-11 130622.png
+            [type] => image/png
+            [tmp_name] => C:\xampp\tmp\phpF2FD.tmp
+            [error] => 0
+            [size] => 74650
+        )
+
+)
+
+2026-04-11 12:17:28 - تم إدراج السجل بنجاح: uploads/prev_docs/b51_20260411_121728_1_058424dc.png
+2026-04-11 12:33:28 - === بدء طلب جديد ===
+2026-04-11 12:33:28 - POST: Array
+(
+    [booking_id] => 52
+    [doc_day_1] => 19
+    [doc_month_1] => 9
+    [doc_year_1] => 2010
+)
+
+2026-04-11 12:33:28 - FILES: Array
+(
+    [prev_file1] => Array
+        (
+            [name] => Screenshot 2026-04-11 131928.png
+            [full_path] => Screenshot 2026-04-11 131928.png
+            [type] => image/png
+            [tmp_name] => C:\xampp\tmp\php97A6.tmp
+            [error] => 0
+            [size] => 79715
+        )
+
+)
+
+2026-04-11 12:33:28 - تم إدراج السجل بنجاح: uploads/prev_docs/b52_20260411_123328_1_01e427e0.png
+2026-04-11 17:50:15 - === بدء طلب جديد ===
+2026-04-11 17:50:15 - POST: Array
+(
+    [booking_id] => 58
+    [doc_day_1] => 15
+    [doc_month_1] => 9
+    [doc_year_1] => 2012
+    [doc_day_2] => 13
+    [doc_month_2] => 10
+    [doc_year_2] => 2012
+    [doc_day_3] => 14
+    [doc_month_3] => 12
+    [doc_year_3] => 2013
+)
+
+2026-04-11 17:50:15 - FILES: Array
+(
+    [prev_file1] => Array
+        (
+            [name] => Annotation 2025-12-20 131428.png
+            [full_path] => Annotation 2025-12-20 131428.png
+            [type] => image/png
+            [tmp_name] => C:\xampp\tmp\php95EE.tmp
+            [error] => 0
+            [size] => 205794
+        )
+
+    [prev_file2] => Array
+        (
+            [name] => Screenshot 2026-01-16 191109.png
+            [full_path] => Screenshot 2026-01-16 191109.png
+            [type] => image/png
+            [tmp_name] => C:\xampp\tmp\php95EF.tmp
+            [error] => 0
+            [size] => 244287
+        )
+
+    [prev_file3] => Array
+        (
+            [name] => Screenshot 2025-12-23 113749.png
+            [full_path] => Screenshot 2025-12-23 113749.png
+            [type] => image/png
+            [tmp_name] => C:\xampp\tmp\php95F0.tmp
+            [error] => 0
+            [size] => 221938
+        )
+
+)
+
+2026-04-11 17:50:15 - تم إدراج السجل بنجاح: uploads/prev_docs/b58_20260411_175015_1_ef21e0fd.png
+2026-04-11 17:50:15 - تم إدراج السجل بنجاح: uploads/prev_docs/b58_20260411_175015_2_48d21e19.png
+2026-04-11 17:50:15 - تم إدراج السجل بنجاح: uploads/prev_docs/b58_20260411_175015_3_c78783c0.png

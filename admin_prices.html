@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>إعدادات الأسعار والموارد</title>
+  <style>
+    :root{
+      --p1:#0c3b5e;--p2:#1a73e8;--a:#27ae60;--g:#d4af37;--d:#e74c3c;
+      --bg:#f0f4f8;--b:#e5e7eb;--c:#fff;--t:#1f2937;--m:#6b7280;
+      --sh:0 12px 28px rgba(0,0,0,.12);
+      --grad:linear-gradient(135deg,var(--p1),var(--p2));
+    }
+    *{box-sizing:border-box;font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0;background:var(--bg);color:var(--t)}
+    
+    /* تعديل الهيدر: زيدنا المسافة الجوا (padding-bottom: 40px) حتى ينزل اللون الأزرق أكثر */
+    header{background:var(--grad);color:#fff;padding:20px 14px 40px;border-bottom:5px solid var(--g)}
+    .top{max-width:1200px;margin:0 auto;padding:0 8px;display:flex;justify-content:space-between;align-items:center;}
+    .title{font-weight:900;font-size:20px}
+
+    /* تعديل الغلاف: سوينا margin بالسالب (-25px) حتى الكارت يصعد فوك الهيدر الأزرق ويبين متصل */
+    .wrap{max-width:1200px;margin:-25px auto 30px;padding:0 12px; position:relative; z-index:10;}
+    
+    .panel{
+      background:var(--c);border:1px solid var(--b);border-radius:18px;
+      box-shadow:var(--sh);overflow:hidden; margin-bottom: 20px;
+    }
+    .head{
+      padding:14px 16px;border-bottom:1px solid var(--b);
+      display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+      background:#fdfdfd;
+    }
+    
+    .body{padding:20px 16px}
+    
+    .section-title { color:var(--p2); font-weight:900; font-size:15px; margin-top:0; margin-bottom:15px; }
+    .divider { border:none; border-top:2px dashed var(--b); margin:25px 0; }
+
+    label{display:block;margin:10px 0 6px;color:var(--m);font-weight:900;font-size:12px}
+    input{
+      width:100%;padding:12px;border-radius:14px;border:2px solid #e1e1e1;outline:none; transition: 0.3s;
+    }
+    input:focus{border-color:var(--p2);box-shadow:0 0 0 3px rgba(26,115,232,.12)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
+    
+    .btn-group { display:flex; gap:10px; align-items:center; }
+    .btn2{border:none;cursor:pointer;font-weight:900;padding:12px 20px;border-radius:12px;color:#fff; font-size:14px; transition:0.3s;}
+    .btn2.save{background:linear-gradient(135deg,var(--a),#2ecc71); box-shadow: 0 4px 12px rgba(39, 174, 96, 0.2);}
+    .btn2.save:hover{transform: translateY(-2px);}
+    
+    table{width:100%;border-collapse:collapse;margin-top:5px;}
+    th,td{padding:10px;border-bottom:1px solid var(--b);text-align:right}
+    th{background:#f9fafb; color:var(--p1);}
+    .num{width:110px;padding:8px;border:2px solid #e1e1e1;border-radius:10px; text-align:center; font-weight:bold;}
+
+    .row-total { color: var(--d); font-size: 15px; font-weight: 900; background: #fff5f5; border-radius: 8px; text-align: center; }
+
+    .note{margin-top:12px;color:var(--m);font-size:13px;border-right:4px solid var(--d);padding-right:10px}
+    .msg{font-weight:900; font-size:14px; margin:0;}
+    .msg.ok{color:#0f7a3b}
+    .msg.err{color:#b91c1c}
+
+    @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="title">إعدادات النظام</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    
+    <div class="head">
+      <div id="global_msg" class="msg">جاري تحميل البيانات...</div>
+      <div class="btn-group">
+        <button class="btn2 save" onclick="saveAll()">حفظ التعديلات ✅</button>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="section-title">إدارة الأسعار والخصومات</div>
+      <div class="grid">
+        <div>
+          <label for="outside_fee">سعر السحب خارج العيادة</label>
+          <input id="outside_fee" type="number" min="0" required>
+        </div>
+        <div>
+          <label for="photo_discount_start">عدد الصور لبدء الخصم</label>
+          <input id="photo_discount_start" type="number" min="1" required>
+        </div>
+      </div>
+      <div class="grid">
+        <div>
+          <label for="photo_discount_max_percent">أعلى نسبة خصم (%)</label>
+          <input id="photo_discount_max_percent" type="number" min="0" max="100" required>
+        </div>
+      </div>
+      <div class="note" style="margin-bottom: 10px;">✅ هذه الإعدادات تُطبق على الحجوزات الجديدة مباشرة</div>
+
+      <hr class="divider">
+
+      <div class="section-title">تكلفة المواد والعمل لكل تحليل</div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>التحليل</th>
+              <th>سعر التحليل</th>
+              <th>مواد</th>
+              <th>عمل</th>
+              <th>تشغيل</th>
+              <th>إجمالي التكلفة</th>
+            </tr>
+          </thead>
+          <tbody id="tb_materials"></tbody>
+        </table>
+      </div>
+      <div class="note">هذه القيم تُستخدم بحساب الحوافز الشهرية والتقارير المالية</div>
+      
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "../api";
+
+async function authGuard() {
+  try {
+    const me = await fetch(`${API}/auth_me.php`, { credentials: 'include' }).then(r => r.json());
+    if (!me.ok || !me.user || me.user.role !== 'admin') {
+      location.href = 'role_select.html'; return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('authGuard error:', err); location.href = 'role_select.html'; return false;
+  }
+}
+
+async function loadAllData() {
+  const msg = document.getElementById("global_msg");
+  msg.className = "msg"; msg.style.color = "var(--p1)"; msg.textContent = "جاري جلب البيانات...";
+
+  if (!await authGuard()) return;
+
+  try {
+    // جلب الأسعار
+    const resPrices = await fetch(`${API}/settings_get.php`, { method: "GET", credentials: "include", cache: "no-store" });
+    const dataPrices = await resPrices.json();
+    if (dataPrices.ok) {
+      const s = dataPrices.settings || {};
+      document.getElementById("outside_fee").value = Number(s.outside_fee ?? 15000);
+      document.getElementById("photo_discount_start").value = Number(s.photo_discount_start ?? 1);
+      document.getElementById("photo_discount_max_percent").value = Number(s.photo_discount_max_percent ?? 100);
+    }
+
+    // جلب الموارد
+    const resMat = await fetch(`${API}/test_costs_get.php`, { credentials: 'include' });
+    const dataMat = await resMat.json();
+    const tb = document.getElementById('tb_materials');
+    tb.innerHTML = '';
+    
+    if (dataMat.ok) {
+      (dataMat.rows || []).forEach(x => {
+        const mat = Number(x.material_cost || 0);
+        const lab = Number(x.labor_cost || 0);
+        const ovr = Number(x.overhead_cost || 0);
+        const total = mat + lab + ovr; // حساب المجموع الأولي
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-weight:bold;">${x.name || ''}</td>
+          <td style="color:var(--p2); font-weight:bold;">${Number(x.price || 0).toLocaleString()} د.ع</td>
+          <td><input class="num cost-input" type="number" step="0.01" min="0" data-k="material_cost" value="${mat}"></td>
+          <td><input class="num cost-input" type="number" step="0.01" min="0" data-k="labor_cost" value="${lab}"></td>
+          <td><input class="num cost-input" type="number" step="0.01" min="0" data-k="overhead_cost" value="${ovr}"></td>
+          <td class="row-total">${total.toLocaleString()}</td>
+        `;
+        tr.dataset.testId = x.test_id || 0;
+        
+        // حساب المجموع تلقائياً
+        const inputs = tr.querySelectorAll('.cost-input');
+        inputs.forEach(input => {
+          input.addEventListener('input', () => {
+            const m = Number(tr.querySelector('[data-k="material_cost"]').value) || 0;
+            const l = Number(tr.querySelector('[data-k="labor_cost"]').value) || 0;
+            const o = Number(tr.querySelector('[data-k="overhead_cost"]').value) || 0;
+            tr.querySelector('.row-total').textContent = (m + l + o).toLocaleString();
+          });
+        });
+
+        tb.appendChild(tr);
+      });
+    }
+
+    msg.textContent = "البيانات جاهزة للتعديل";
+    setTimeout(() => { if(msg.textContent === "البيانات جاهزة للتعديل") msg.textContent = ""; }, 3000);
+
+  } catch (err) {
+    console.error(err);
+    msg.className = "msg err"; msg.textContent = "فشل الاتصال بالسيرفر.";
+  }
+}
+
+async function saveAll() {
+  const msg = document.getElementById("global_msg");
+  msg.className = "msg"; msg.style.color = "var(--p1)"; msg.textContent = "جاري الحفظ...";
+
+  const outside_fee = Number(document.getElementById("outside_fee").value || 0);
+  const photo_discount_start = Number(document.getElementById("photo_discount_start").value || 1);
+  const photo_discount_max_percent = Number(document.getElementById("photo_discount_max_percent").value || 0);
+
+  if (outside_fee < 0 || photo_discount_start < 1 || photo_discount_max_percent < 0 || photo_discount_max_percent > 100) {
+    msg.className = "msg err"; msg.textContent = "تأكد من الأرقام في قسم الأسعار!";
+    return;
+  }
+  const payloadPrices = { outside_fee, photo_discount_start, photo_discount_max_percent };
+
+  const rows = [...document.querySelectorAll('#tb_materials tr')].map(tr => ({
+    test_id: Number(tr.dataset.testId || 0),
+    material_cost: Number(tr.querySelector('[data-k="material_cost"]')?.value || 0),
+    labor_cost: Number(tr.querySelector('[data-k="labor_cost"]')?.value || 0),
+    overhead_cost: Number(tr.querySelector('[data-k="overhead_cost"]')?.value || 0),
+    is_active: 1 
+  }));
+
+  try {
+    const resPrices = await fetch(`${API}/settings_save.php`, {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payloadPrices)
+    });
+    const dPrices = await resPrices.json();
+    if (!dPrices.ok) throw new Error(dPrices.msg || "فشل حفظ الأسعار");
+
+    const resMat = await fetch(`${API}/test_costs_save.php`, {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rows })
+    });
+    const dMat = await resMat.json();
+    if (!dMat.ok) throw new Error(dMat.msg || "فشل حفظ الموارد");
+
+    msg.className = "msg ok"; 
+    msg.textContent = "تم الحفظ بنجاح ✅";
+    setTimeout(() => { if(msg.textContent === "تم الحفظ بنجاح ✅") msg.textContent = ""; }, 4000);
+    
+  } catch (err) {
+    console.error(err);
+    msg.className = "msg err"; msg.textContent = err.message || "حدث خطأ أثناء الحفظ!";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadAllData);
+</script>
+</body>
+</html>

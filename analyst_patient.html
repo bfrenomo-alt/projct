@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تفاصيل الحجز - المحلل</title>
+  <style>
+    :root{
+      --primary1:#0c3b5e; --primary2:#1a73e8; --accent:#27ae60;
+      --gold:#d4af37; --danger:#e74c3c; --bg:#f0f4f8;
+      --card:#fff; --text:#1f2937; --muted:#6b7280;
+      --border:#e5e7eb; --shadow:0 12px 28px rgba(0,0,0,.12);
+      --grad:linear-gradient(135deg, var(--primary1), var(--primary2));
+    }
+    *{box-sizing:border-box; font-family:"Segoe UI",Tahoma,Arial;}
+    body{margin:0; background:var(--bg); color:var(--text);}
+    header{background:var(--grad); color:#fff; padding:18px 14px; border-bottom:5px solid var(--gold);}
+    .wrap{max-width:1100px; margin:20px auto 30px; padding:0 12px;}
+    .panel{background:var(--card); border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow); overflow:hidden; margin-bottom:20px;}
+    .panel-head{padding:16px 20px; background:#f8fafc; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:16px;}
+    .panel-head b{color:var(--primary1);}
+    .panel-body{padding:20px;}
+    .info-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px;}
+    .box{border:1px solid var(--border); border-radius:12px; padding:14px; background:#f8fafc;}
+    .k{color:var(--primary2); font-size:12px; font-weight:900; margin-bottom:5px;}
+    .v{font-weight:900; font-size:15px; color:var(--primary1); word-break:break-word;}
+    .uf-box{border-right:4px solid var(--danger); background:#fff7f5; display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; padding:14px; border-radius:12px; border:1px solid #fca5a5;}
+    .barcode-wrap{display:flex; align-items:center; justify-content:center; min-height:130px; background:#fff; border-radius:8px; padding:5px;}
+    table{width:100%; border-collapse:collapse; border:1px solid var(--border); border-radius:12px; overflow:hidden;}
+    th,td{padding:14px; border-bottom:1px solid var(--border); text-align:right;}
+    th{background:var(--primary1); color:#fff; font-weight:bold;}
+    tbody tr:hover{background:#f1f5f9;}
+    textarea{width:100%; padding:12px; border-radius:12px; border:2px solid #e1e1e1; outline:none; background:#fff; font-weight:bold; min-height:90px; resize:vertical; font-family:inherit;}
+    textarea:focus{border-color:var(--primary2);}
+    .result-input{width:100%; padding:9px 13px; border-radius:8px; border:2px solid #e1e1e1; font-weight:bold; outline:none; font-size:14px; transition:.3s;}
+    .result-input:focus{border-color:var(--primary2);}
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; justify-content:center; background:#f8fafc; padding:15px; border-radius:12px; border:1px solid var(--border);}
+    .btn{border:none; cursor:pointer; font-weight:900; padding:12px 20px; border-radius:10px; color:#fff; font-size:14px; transition:.3s; display:flex; align-items:center; gap:6px;}
+    .btn:hover{transform:translateY(-2px); opacity:.92;}
+    .btn:disabled{opacity:.5; cursor:not-allowed; transform:none;}
+    .msg-box{margin-top:12px; font-weight:bold; text-align:center; padding:10px 16px; border-radius:8px; display:none;}
+    .msg-err{background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; display:block;}
+    .msg-ok{background:#dcfce3; color:#15803d; border:1px solid #86efac; display:block;}
+    /* Images */
+    .images-section{margin-top:20px;}
+    .images-grid{display:flex; flex-wrap:wrap; gap:12px; margin-top:12px;}
+    .img-card{width:140px; border:3px solid var(--border); border-radius:12px; padding:6px; background:#fff; text-align:center; cursor:pointer; transition:.25s; position:relative;}
+    .img-card:hover{border-color:var(--primary2);}
+    .img-card.selected{border-color:var(--accent); background:#f0fff4;}
+    .img-card img{width:100%; height:110px; object-fit:cover; border-radius:8px;}
+    .img-card .check{position:absolute; top:6px; left:6px; width:26px; height:26px; background:var(--accent); border-radius:50%; color:#fff; font-size:16px; display:none; align-items:center; justify-content:center; font-weight:900;}
+    .img-card.selected .check{display:flex;}
+    .img-label{font-size:11px; color:var(--muted); margin-top:5px;}
+    .discount-info{margin-top:12px; background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:12px; font-size:14px; font-weight:bold; display:none;}
+    /* Lightbox */
+    .lightbox{display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:9999; align-items:center; justify-content:center; flex-direction:column;}
+    .lightbox.open{display:flex;}
+    .lightbox img{max-width:90vw; max-height:85vh; border-radius:12px; object-fit:contain;}
+    .lightbox-close{position:absolute; top:16px; left:16px; background:#fff; border:none; border-radius:50%; width:38px; height:38px; font-size:20px; cursor:pointer; font-weight:900; display:flex; align-items:center; justify-content:center;}
+    /* Modal: add test */
+    .modal-overlay{display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:8000; align-items:center; justify-content:center;}
+    .modal-overlay.open{display:flex;}
+    .modal{background:#fff; border-radius:20px; padding:24px; width:min(500px,95vw); max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.3);}
+    .modal h3{margin:0 0 16px; color:var(--primary1);}
+    .modal-search{width:100%; padding:10px 14px; border-radius:10px; border:2px solid var(--border); margin-bottom:12px; font-size:14px; outline:none;}
+    .modal-search:focus{border-color:var(--primary2);}
+    .test-option{display:flex; justify-content:space-between; align-items:center; padding:12px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; cursor:pointer; transition:.2s;}
+    .test-option:hover{background:#f0f7ff; border-color:var(--primary2);}
+    .test-option .tname{font-weight:bold; color:var(--primary1);}
+    .test-option .tprice{font-size:13px; color:var(--accent); font-weight:bold;}
+    .modal-footer{display:flex; gap:10px; justify-content:flex-end; margin-top:16px;}
+    /* Print */
+    @media print{
+      header,#printBtn,#finalBtn,#addTestBtn,#imagesSection,.actions{display:none !important;}
+      body{background:#fff;}
+      .panel{box-shadow:none; border:1px solid #ccc;}
+      table{font-size:13px;}
+    }
+    .badge{display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:bold;}
+    .badge-green{background:#d1fae5; color:#065f46;}
+    .badge-purple{background:#ede9fe; color:#5b21b6;}
+    .badge-blue{background:#dbeafe; color:#1e40af;}
+    .badge-red{background:#fee2e2; color:#991b1b;}
+    .spinner{display:inline-block; width:18px; height:18px; border:3px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+  <script src="https://cdn.jsdelivr.net/gh/ushelp/EasyQRCodeJS@master/dist/easy.qrcode.min.js"></script>
+</head>
+<body>
+<header>
+  <div style="max-width:1100px; margin:0 auto; padding:0 8px; display:flex; justify-content:space-between; align-items:center;">
+    <div style="font-weight:900; font-size:18px;" id="who">تفاصيل الحجز</div>
+    <button onclick="goBack()" style="background:rgba(255,255,255,0.2); border:none; color:#fff; padding:8px 15px; border-radius:8px; font-weight:bold; cursor:pointer;">رجوع ←</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- معلومات المريض -->
+  <div class="panel">
+    <div class="panel-head"><b>📋 الملف الطبي للمريض</b></div>
+    <div class="panel-body">
+      <div class="info-grid" id="infoRow">
+        <div class="box" style="text-align:center; color:var(--muted);">جارٍ التحميل...</div>
+      </div>
+      <div class="uf-box" style="margin-top:14px;" id="ufBox">
+        <div>
+          <div class="k">رمز المريض (UF)</div>
+          <div class="v" id="uf" style="font-size:20px; letter-spacing:1px;">—</div>
+          <div style="margin-top:8px;" id="statusBadge"></div>
+        </div>
+        <div id="barcode" class="barcode-wrap" style="min-width:140px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- الصور المرفوعة + اختيار الخصم -->
+  <div class="panel" id="imagesSection" style="display:none;">
+    <div class="panel-head">
+      <b>📸 الصور المرفوعة للمريض</b>
+      <span style="font-size:13px; color:var(--muted);">اضغط على الصورة للعرض • ✓ لتفعيل الخصم</span>
+    </div>
+    <div class="panel-body">
+      <div class="images-grid" id="imagesGrid"></div>
+      <div class="discount-info" id="discountInfo"></div>
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button class="btn" style="background:#6366f1;" onclick="applyImageDiscount()">
+          💾 حفظ اختيار الصور والخصم
+        </button>
+        <span id="discountMsg" style="font-size:13px; font-weight:bold;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- التحاليل والنتائج -->
+  <div class="panel">
+    <div class="panel-head">
+      <b>🔬 التحاليل والنتائج</b>
+      <button class="btn" id="addTestBtn" style="background:var(--primary2); font-size:13px; padding:8px 14px;" onclick="openAddTestModal()">+ إضافة تحليل</button>
+    </div>
+    <div class="panel-body">
+      <table>
+        <thead><tr><th style="width:40%;">اسم التحليل</th><th>النتيجة</th><th style="width:60px;"></th></tr></thead>
+        <tbody id="testsBody"></tbody>
+      </table>
+      <div style="margin-top:16px;">
+        <div class="k" style="margin-bottom:6px;">ملاحظات عامة</div>
+        <textarea id="notes" placeholder="ملاحظات..."></textarea>
+      </div>
+      <div id="msgBox" class="msg-box"></div>
+      <div class="actions">
+        <button class="btn" id="finalBtn" style="background:#1a73e8;" onclick="finalizeResults()">
+          💾 تثبيت النتائج
+        </button>
+        <button class="btn" id="printBtn" style="background:#27ae60;" onclick="printResults()">
+          🖨️ طباعة
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<!-- Lightbox للصور -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightboxImg" src="" alt="صورة" onclick="event.stopPropagation()">
+</div>
+
+<!-- Modal إضافة تحليل -->
+<div class="modal-overlay" id="addTestModal">
+  <div class="modal">
+    <h3>➕ إضافة تحليل للحجز</h3>
+    <input class="modal-search" type="text" id="testSearch" placeholder="ابحث عن التحليل..." oninput="filterTests()">
+    <div id="testsList"></div>
+    <div class="modal-footer">
+      <button class="btn" style="background:#6b7280;" onclick="closeAddTestModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const bookingId = parseInt(params.get("id") || "0", 10);
+const returnTo = params.get("return_to") || null;
+
+let booking = {};
+let tests = [];         // تحاليل الحجز الحالية
+let allTests = [];      // كل التحاليل المتاحة
+let currentResults = {};
+let images = [];
+let selectedImages = new Set();
+let discountRule = { enabled: false, start: 0, percent: 0 };
+
+// ─── تحميل البيانات ──────────────────────────────────────────
+async function load() {
+  try {
+    // 1. بيانات الحجز
+    const res = await fetch('../api/booking_get.php?id=' + bookingId, {credentials:'include'});
+    const data = await res.json();
+    if (!data.ok) { showMsg('فشل تحميل الحجز: ' + (data.msg || ''), 'err'); return; }
+
+    booking = data.booking;
+    tests = data.tests || [];
+
+    // 2. النتائج المحفوظة
+    const rRes = await fetch('../api/result_get.php?booking_id=' + bookingId, {credentials:'include'});
+    const rData = await rRes.json();
+    currentResults = (rData.ok && rData.result) ? (rData.result.results || {}) : {};
+    const savedNotes = (rData.ok && rData.result) ? (rData.result.notes || '') : '';
+    document.getElementById('notes').value = savedNotes;
+
+    // 3. الصور
+    loadImages();
+
+    // 4. عرض المعلومات
+    renderInfo();
+    renderTests();
+    drawBarcode();
+  } catch(e) {
+    showMsg('خطأ في الاتصال: ' + e.message, 'err');
+  }
+}
+
+function renderInfo() {
+  const gender = booking.gender === 'female' ? 'أنثى' : 'ذكر';
+  const statusMap = {draft:'مسودة', confirmed:'مؤكد', finalized:'مُثبَّت', printed:'مطبوع', cancelled:'ملغي'};
+  const statusColor = {draft:'badge-blue', confirmed:'badge-blue', finalized:'badge-green', printed:'badge-purple', cancelled:'badge-red'};
+  const s = booking.status || 'draft';
+
+  document.getElementById('infoRow').innerHTML = `
+    <div class="box">
+      <div class="k">الاسم الكامل</div>
+      <div class="v">${booking.full_name || '—'}</div>
+    </div>
+    <div class="box">
+      <div class="k">رقم الهاتف</div>
+      <div class="v" dir="ltr">${booking.phone || '—'}</div>
+    </div>
+    <div class="box">
+      <div class="k">الجنس</div>
+      <div class="v">${gender}</div>
+    </div>
+    <div class="box">
+      <div class="k">تاريخ الميلاد</div>
+      <div class="v">${booking.birth_date || '—'}</div>
+    </div>
+    <div class="box">
+      <div class="k">يوم الزيارة</div>
+      <div class="v">${booking.visit_day || '—'} ${booking.visit_time ? '| ' + booking.visit_time : ''}</div>
+    </div>
+    <div class="box">
+      <div class="k">مكان السحب</div>
+      <div class="v">${booking.draw_place || '—'}</div>
+    </div>
+    <div class="box">
+      <div class="k">الإجمالي</div>
+      <div class="v" style="color:var(--accent);">${Number(booking.total||0).toLocaleString()} د.ع</div>
+    </div>
+    ${booking.discount_percent > 0 ? `<div class="box">
+      <div class="k">نسبة الخصم</div>
+      <div class="v" style="color:var(--danger);">${booking.discount_percent}%</div>
+    </div>` : ''}
+  `;
+  document.getElementById('uf').textContent = booking.uf_code || '—';
+  document.getElementById('statusBadge').innerHTML = `<span class="badge ${statusColor[s]||'badge-blue'}">${statusMap[s]||s}</span>`;
+}
+
+function renderTests() {
+  const body = document.getElementById('testsBody');
+  body.innerHTML = '';
+  tests.forEach(t => {
+    body.innerHTML += `
+      <tr id="row_${t.id}">
+        <td>${t.name}</td>
+        <td><input type="text" id="t_${t.id}" class="result-input" value="${currentResults[t.id] || ''}" placeholder="النتيجة..."></td>
+        <td><button onclick="removeTest(${t.id})" style="background:none;border:none;color:#dc2626;font-size:18px;cursor:pointer;" title="حذف">🗑</button></td>
+      </tr>`;
+  });
+}
+
+function removeTest(id) {
+  tests = tests.filter(t => t.id != id);
+  delete currentResults[id];
+  renderTests();
+  recalcTotal();
+  // حذف من قاعدة البيانات
+  fetch('../api/booking_test_remove.php', {
+    method: 'POST', credentials: 'include',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({booking_id: bookingId, test_id: id})
+  }).catch(e => console.warn('remove test DB error', e));
+}
+
+// ─── الصور ───────────────────────────────────────────────────
+async function loadImages() {
+  try {
+    const r = await fetch('../api/booking_images_get.php?booking_id=' + bookingId, {credentials:'include'});
+    const d = await r.json();
+    if (!d.ok || !d.images || !d.images.length) return;
+    images = d.images;
+
+    // تحميل إعدادات خصم الصور
+    try {
+      const sr = await fetch('../api/settings_get.php', {credentials:'include'});
+      const sd = await sr.json();
+      if (sd.ok && sd.settings) {
+        const s = sd.settings;
+        discountRule.enabled = true;
+        discountRule.start   = parseInt(s.photo_discount_start        || '2',  10);
+        discountRule.percent = parseInt(s.photo_discount_max_percent  || '100', 10);
+      }
+    } catch(e){}
+
+    document.getElementById('imagesSection').style.display = '';
+    const grid = document.getElementById('imagesGrid');
+    grid.innerHTML = '';
+    images.forEach(img => {
+      const div = document.createElement('div');
+      div.className = 'img-card';
+      div.id = 'imgcard_' + img.id;
+      div.innerHTML = `
+        <div class="check">✓</div>
+        <img src="../${img.file_path}" alt="صورة" onerror="this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'><rect width=\\'100\\' height=\\'100\\' fill=\\'%23eee\\'/><text x=\\'50\\' y=\\'55\\' text-anchor=\\'middle\\' fill=\\'%23999\\' font-size=\\'13\\'>لا توجد صورة</text></svg>'" 
+             onclick="event.stopPropagation(); openLightbox('../${img.file_path}')">
+        <div class="img-label">${img.doc_date || 'بدون تاريخ'}</div>
+      `;
+      div.addEventListener('click', () => toggleImage(img.id, div));
+      grid.appendChild(div);
+    });
+    // إذا كان الحجز عنده خصم، حدد الصور تلقائياً
+    if (booking.discount_percent > 0) {
+      images.forEach(img => {
+        selectedImages.add(img.id);
+        document.getElementById('imgcard_' + img.id)?.classList.add('selected');
+      });
+      updateDiscountInfo();
+    }
+  } catch(e) { console.error('images error', e); }
+}
+
+function toggleImage(id, card) {
+  if (selectedImages.has(id)) { selectedImages.delete(id); card.classList.remove('selected'); }
+  else { selectedImages.add(id); card.classList.add('selected'); }
+  updateDiscountInfo();
+}
+
+function updateDiscountInfo() {
+  const info  = document.getElementById('discountInfo');
+  const count = selectedImages.size;
+  if (count === 0) { info.style.display = 'none'; return; }
+
+  const startAt = discountRule.start || 2;
+  const maxPct  = discountRule.percent || 100;
+  function calcDiscountPercent(c) {
+    if (c <= startAt) return 0;
+    const extra = c - startAt;
+    const steps = [25, 40, 60, 75, 85, 95, 100, 100, 100, 100];
+    const pct = steps[Math.min(extra - 1, steps.length - 1)] || 0;
+    return Math.min(pct, maxPct);
+  }
+
+  const pct  = discountRule.enabled ? calcDiscountPercent(count) : 0;
+  let html   = `<span>✅ تم اختيار <b>${count}</b> صورة</span>`;
+  if (pct > 0) {
+    html += `<span style="margin-right:16px;">🎁 سيُطبَّق خصم <b>${pct}%</b> على المبلغ الكلي</span>`;
+  } else if (discountRule.enabled && count <= startAt) {
+    html += `<span style="margin-right:16px; color:#999;">اختر أكثر من ${startAt} صور لتفعيل الخصم</span>`;
+  }
+  info.innerHTML = html;
+  info.style.display = 'block';
+}
+
+async function applyImageDiscount() {
+  if (images.length === 0) return;
+  const count = selectedImages.size;
+
+  // نفس دالة الحساب التدريجية المستخدمة في صفحة الحجز
+  function calcDiscountPercent(c) {
+    const startAt = discountRule.start || 2;
+    const maxPct  = discountRule.percent || 100;
+    if (c <= startAt) return 0;
+    const extra = c - startAt;
+    const steps = [25, 40, 60, 75, 85, 95, 100, 100, 100, 100];
+    const pct = steps[Math.min(extra - 1, steps.length - 1)] || 0;
+    return Math.min(pct, maxPct);
+  }
+
+  const discountPercent = discountRule.enabled ? calcDiscountPercent(count) : 0;
+  const subtotal        = parseFloat(booking.subtotal || booking.total || 0);
+  const outsideFee      = parseFloat(booking.outside_fee || 0);
+  const totalBefore     = subtotal + outsideFee;
+  const discountAmount  = Math.round(totalBefore * (discountPercent / 100));
+  const newTotal        = Math.max(0, totalBefore - discountAmount);
+
+  try {
+    const r = await fetch('../api/booking_update_discount.php', {
+      method: 'POST', credentials: 'include',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        booking_id: bookingId,
+        selected_count: count,
+        discount_percent: discountPercent,
+        total: Math.round(newTotal)
+      })
+    });
+    const d = await r.json();
+    const msg = document.getElementById('discountMsg');
+    if (d.ok) {
+      msg.style.color = 'var(--accent)';
+      msg.textContent = '✅ تم حفظ الخصم بنجاح';
+      booking.discount_percent = discountPercent;
+      booking.total = Math.round(newTotal);
+      renderInfo();
+    } else {
+      msg.style.color = 'var(--danger)';
+      msg.textContent = '❌ ' + (d.msg || 'فشل الحفظ');
+    }
+  } catch(e) {
+    document.getElementById('discountMsg').textContent = '❌ خطأ في الاتصال';
+  }
+}
+
+// ─── تثبيت النتائج ───────────────────────────────────────────
+async function finalizeResults() {
+  const btn = document.getElementById('finalBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> جارٍ الحفظ...';
+
+  // تحديث الإجمالي أولاً بناءً على التحاليل الحالية
+  await recalcTotal();
+
+  // جمع النتائج
+  const results = {};
+  tests.forEach(t => {
+    const val = document.getElementById('t_' + t.id);
+    if (val) results[t.id] = val.value.trim();
+  });
+
+  const notes = document.getElementById('notes').value;
+
+  try {
+    // 1. حفظ النتائج
+    const saveRes = await fetch('../api/result_save.php', {
+      method: 'POST', credentials: 'include',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({booking_id: bookingId, results, notes})
+    });
+    const saveData = await saveRes.json();
+    if (!saveData.ok) throw new Error(saveData.msg || 'فشل حفظ النتائج');
+
+    // 2. تثبيت الحجز (finalize)
+    const finRes = await fetch('../api/result_finalize.php', {
+      method: 'POST', credentials: 'include',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({booking_id: bookingId})
+    });
+    const finData = await finRes.json();
+    if (!finData.ok) throw new Error(finData.msg || 'فشل التثبيت');
+
+    currentResults = results;
+    drawBarcode();
+    showMsg('✅ تم تثبيت النتائج بنجاح', 'ok');
+    booking.status = 'finalized';
+    renderInfo();
+  } catch(e) {
+    showMsg('❌ ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '💾 تثبيت النتائج';
+  }
+}
+
+// ─── طباعة ───────────────────────────────────────────────────
+async function printResults() {
+  // تحديث الإجمالي أولاً بناءً على التحاليل الحالية
+  await recalcTotal();
+
+  const results = {};
+  tests.forEach(t => {
+    const val = document.getElementById('t_' + t.id);
+    if (val) results[t.id] = val.value.trim();
+  });
+
+  // ── تسجيل الطباعة في قاعدة البيانات ──
+  try {
+    await fetch('../api/booking_mark_printed.php', {
+      method: 'POST', credentials: 'include',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({booking_id: bookingId})
+    });
+    // تحديث الحالة محلياً
+    booking.status = 'printed';
+    renderInfo();
+  } catch(e) { console.warn('mark printed failed', e); }
+
+  const printWin = window.open('', '_blank', 'width=950,height=750');
+  const now = new Date().toLocaleString('ar-IQ');
+  let rows = tests.map(t => `
+    <tr>
+      <td style="padding:11px 14px;border:1px solid #ddd;font-weight:bold;font-size:14px;">${t.name}</td>
+      <td style="padding:11px 14px;border:1px solid #ddd;font-weight:bold;font-size:15px;color:#0c3b5e;">${results[t.id] || '—'}</td>
+    </tr>`).join('');
+
+  // بناء نص الـ QR (UTF-8 BOM + بيانات المريض والنتائج)
+  const bom = '\uFEFF';
+  let qrText = bom + `مختبر الشمس المركزي\nرمز المريض: ${booking.uf_code||''}\nالاسم: ${booking.full_name||''}\nالنتائج:\n`;
+  tests.forEach(t => { qrText += `- ${t.name}: ${results[t.id]||'—'}\n`; });
+
+  printWin.document.write(`
+    <!doctype html><html lang="ar" dir="rtl">
+    <head>
+      <meta charset="utf-8">
+      <title>نتائج التحليل - ${booking.uf_code||''}</title>
+      <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"><\/script>
+      <style>
+        *{box-sizing:border-box;}
+        body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:18px;direction:rtl;color:#1f2937;background:#fff;}
+        .page{max-width:870px;margin:0 auto;}
+        /* ── Header ── */
+        .header{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #0c3b5e;padding-bottom:14px;margin-bottom:18px;}
+        .header-title h2{color:#0c3b5e;margin:0 0 4px;font-size:20px;}
+        .header-title p{color:#6b7280;margin:2px 0;font-size:12px;}
+        /* ── رمز المريض UF ── */
+        .uf-badge{background:#fff7f5;border:2px solid #e74c3c;border-radius:12px;padding:10px 18px;text-align:center;min-width:170px;}
+        .uf-badge .uf-label{font-size:11px;color:#e74c3c;font-weight:900;margin-bottom:4px;letter-spacing:1px;}
+        .uf-badge .uf-code{font-size:19px;font-weight:900;color:#0c3b5e;letter-spacing:2px;direction:ltr;}
+        /* ── QR + UF row ── */
+        .qr-uf-row{display:flex;align-items:center;gap:18px;margin-bottom:18px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:14px;}
+        .qr-box{background:#fff;border-radius:8px;padding:6px;border:1px solid #e5e7eb;}
+        .qr-info{flex:1;}
+        .qr-info .lab-name{font-size:16px;font-weight:900;color:#0c3b5e;margin-bottom:6px;}
+        .qr-info .sub{font-size:12px;color:#6b7280;margin-bottom:10px;}
+        /* ── info grid ── */
+        .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+        .info-box{border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;background:#f8fafc;}
+        .info-box .k{font-size:11px;color:#1a73e8;font-weight:900;margin-bottom:3px;}
+        .info-box .v{font-weight:900;color:#0c3b5e;font-size:13px;}
+        /* ── table ── */
+        table{width:100%;border-collapse:collapse;margin-bottom:16px;border-radius:10px;overflow:hidden;}
+        th{background:#0c3b5e;color:#fff;padding:13px 14px;text-align:right;font-size:14px;}
+        td{padding:11px 14px;border:1px solid #ddd;}
+        tbody tr:nth-child(even){background:#f8fafc;}
+        .notes{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px;}
+        .footer{text-align:center;margin-top:16px;font-size:11px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:10px;}
+        @media print{body{padding:10px;} .page{max-width:100%;}}
+      </style>
+    </head>
+    <body>
+    <div class="page">
+
+      <!-- Header -->
+      <div class="header">
+        <div class="header-title">
+          <h2>🔬 مختبر الشمس المركزي</h2>
+          <p>نتائج التحاليل الطبية</p>
+          <p>تاريخ الطباعة: ${now}</p>
+        </div>
+        <div class="uf-badge">
+          <div class="uf-label">رمز المريض (UF)</div>
+          <div class="uf-code">${booking.uf_code||'—'}</div>
+        </div>
+      </div>
+
+      <!-- QR + معلومات مختصرة -->
+      <div class="qr-uf-row">
+        <div class="qr-box" id="qrHolder"></div>
+        <div class="qr-info">
+          <div class="lab-name">مختبر الشمس المركزي</div>
+          <div class="sub">امسح الرمز للتحقق من نتائج المريض</div>
+          <div style="font-size:13px;font-weight:bold;color:#374151;">
+            👤 ${booking.full_name||'—'}<br>
+            📞 <span dir="ltr">${booking.phone||'—'}</span><br>
+            🆔 ${booking.uf_code||'—'}
+          </div>
+        </div>
+      </div>
+
+      <!-- بيانات المريض -->
+      <div class="info-grid">
+        <div class="info-box"><div class="k">الاسم</div><div class="v">${booking.full_name||'—'}</div></div>
+        <div class="info-box"><div class="k">الهاتف</div><div class="v" dir="ltr">${booking.phone||'—'}</div></div>
+        <div class="info-box"><div class="k">تاريخ الميلاد</div><div class="v">${booking.birth_date||'—'}</div></div>
+        <div class="info-box"><div class="k">الجنس</div><div class="v">${booking.gender==='female'?'أنثى':'ذكر'}</div></div>
+        <div class="info-box"><div class="k">يوم الزيارة</div><div class="v">${booking.visit_day||'—'}</div></div>
+        <div class="info-box"><div class="k">المحلل</div><div class="v">${booking.analyst_name||'—'}</div></div>
+        <div class="info-box"><div class="k">الإجمالي</div><div class="v" style="color:#065f46;">${Number(booking.total||0).toLocaleString()} د.ع${Number(booking.discount_percent||0)>0?' (خصم '+booking.discount_percent+'%)':''}</div></div>
+      </div>
+
+      <!-- جدول النتائج -->
+      <table>
+        <thead><tr><th>اسم التحليل</th><th>النتيجة</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+
+      ${document.getElementById('notes').value ? `<div class="notes">📝 <b>ملاحظات:</b> ${document.getElementById('notes').value}</div>` : ''}
+
+      <div class="footer">
+        مختبر الشمس المركزي — رمز المريض: <b>${booking.uf_code||''}</b> — ${now}
+      </div>
+    </div>
+
+    <script>
+      // توليد QR بعد تحميل المكتبة
+      window.onload = function(){
+        try {
+          const qrText = ${JSON.stringify(qrText)};
+          const qr = qrcode(0, 'M');
+          qr.addData(unescape(encodeURIComponent(qrText)), 'Byte');
+          qr.make();
+          document.getElementById('qrHolder').innerHTML = qr.createImgTag(3, 6);
+          const img = document.getElementById('qrHolder').querySelector('img');
+          if(img){ img.style.borderRadius='6px'; img.style.display='block'; }
+        } catch(e) {
+          document.getElementById('qrHolder').textContent = '${booking.uf_code||''}';
+        }
+        setTimeout(()=>{ window.print(); }, 600);
+      };
+    <\/script>
+    </body></html>`);
+  printWin.document.close();
+}
+
+// ─── إضافة تحليل ─────────────────────────────────────────────
+async function openAddTestModal() {
+  if (allTests.length === 0) {
+    try {
+      const r = await fetch('../api/tests_get.php', {credentials:'include'});
+      const d = await r.json();
+      allTests = d.tests || [];
+    } catch(e) { alert('تعذر تحميل قائمة التحاليل'); return; }
+  }
+  renderTestOptions(allTests);
+  document.getElementById('addTestModal').classList.add('open');
+  document.getElementById('testSearch').value = '';
+  document.getElementById('testSearch').focus();
+}
+
+function closeAddTestModal() {
+  document.getElementById('addTestModal').classList.remove('open');
+}
+
+function filterTests() {
+  const q = document.getElementById('testSearch').value.toLowerCase();
+  const filtered = q ? allTests.filter(t => t.name.toLowerCase().includes(q)) : allTests;
+  renderTestOptions(filtered);
+}
+
+function renderTestOptions(list) {
+  const existingIds = new Set(tests.map(t => t.id));
+  const container = document.getElementById('testsList');
+  if (!list.length) { container.innerHTML = '<p style="text-align:center;color:var(--muted);">لا توجد نتائج</p>'; return; }
+  container.innerHTML = list.map(t => `
+    <div class="test-option ${existingIds.has(t.id) ? 'added' : ''}" onclick="addTest(${t.id}, '${t.name.replace(/'/g,"\\'")}', ${t.price||0})">
+      <span class="tname">${t.name} ${existingIds.has(t.id) ? '<span style="color:var(--muted);font-size:12px;">(مضاف مسبقاً)</span>' : ''}</span>
+      <span class="tprice">${Number(t.price||0).toLocaleString()} د.ع</span>
+    </div>`).join('');
+}
+
+async function addTest(id, name, price) {
+  if (tests.find(t => t.id == id)) { alert('هذا التحليل مضاف مسبقاً'); return; }
+
+  // حفظ في قاعدة البيانات أولاً
+  try {
+    const r = await fetch('../api/booking_test_add.php', {
+      method: 'POST', credentials: 'include',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({booking_id: bookingId, test_id: id})
+    });
+    const d = await r.json();
+    if (!d.ok && d.msg !== 'مضاف مسبقاً') {
+      showMsg('❌ فشل إضافة التحليل: ' + (d.msg || ''), 'err');
+      return;
+    }
+  } catch(e) {
+    showMsg('❌ خطأ في الاتصال عند إضافة التحليل', 'err');
+    return;
+  }
+
+  tests.push({id, name, price});
+  renderTests();
+  closeAddTestModal();
+  recalcTotal();
+  showMsg('✅ تمت إضافة التحليل: ' + name, 'ok');
+}
+
+// ─── إعادة حساب الإجمالي وحفظه ──────────────────────────────
+async function recalcTotal() {
+  // مجموع أسعار كل التحاليل الحالية
+  const testsSum = tests.reduce((s, t) => s + (parseFloat(t.price) || 0), 0);
+  // أضف رسوم خارج العيادة إن وجدت
+  const outsideFee = parseFloat(booking.outside_fee || 0);
+  let newSubtotal = testsSum + outsideFee;
+
+  // طبّق الخصم الحالي إن وُجد
+  const disc = parseFloat(booking.discount_percent || 0);
+  let newTotal = disc > 0 ? newSubtotal * (1 - disc / 100) : newSubtotal;
+  newTotal = Math.round(newTotal);
+
+  // حفظ في DB
+  try {
+    const r = await fetch('../api/booking_update_discount.php', {
+      method: 'POST', credentials: 'include',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        booking_id: bookingId,
+        selected_count: 0,
+        discount_percent: Math.round(disc),
+        total: newTotal
+      })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      booking.subtotal = newSubtotal;
+      booking.total = newTotal;
+      renderInfo(); // تحديث الإجمالي على الشاشة
+    }
+  } catch(e) { console.warn('recalcTotal error', e); }
+}
+
+// ─── QR Code ─────────────────────────────────────────────────
+function drawBarcode() {
+  const wrap = document.getElementById('barcode');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  try {
+    let txt = `مختبر الشمس\nالاسم: ${booking.full_name || ''}\nالنتائج:\n`;
+    tests.forEach(t => {
+      const v = document.getElementById('t_' + t.id);
+      txt += `- ${t.name}: ${(v ? v.value : currentResults[t.id]) || 'انتظار'}\n`;
+    });
+    new QRCode(wrap, {text: txt, width:130, height:130, colorDark:"#000000", colorLight:"#ffffff", correctLevel: QRCode.CorrectLevel.H});
+  } catch(e) { wrap.textContent = booking.uf_code || '—'; }
+}
+
+// ─── Lightbox ─────────────────────────────────────────────────
+function openLightbox(src) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+
+// ─── مساعدات ─────────────────────────────────────────────────
+function showMsg(txt, type) {
+  const b = document.getElementById('msgBox');
+  b.textContent = txt;
+  b.className = 'msg-box ' + (type === 'ok' ? 'msg-ok' : 'msg-err');
+  setTimeout(() => { b.className = 'msg-box'; }, 5000);
+}
+function goBack() {
+  if (returnTo) location.href = decodeURIComponent(returnTo);
+  else history.back();
+}
+
+// ─── بدء ─────────────────────────────────────────────────────
+window.onload = load;
+document.getElementById('addTestModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAddTestModal();
+});
+</script>
+</body>
+</html>
